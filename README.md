@@ -3,6 +3,10 @@
 **Winterheart** (`winterheart`) — атмосферный и контентный мод для **Minecraft 1.21.1** (**Fabric + TerraBlender**), погружающий Обычный мир (Overworld) в **вечную зиму**, полную уютных очажных традиций и оригинальных зимних легенд.
 
 > **Language / Язык:** Полная локализация **Русский (`ru_ru`)** и **English (`en_us`)**.
+>
+> **Скачать готовый `.jar` (v1.0.0 для Minecraft 1.21.1 Fabric):**
+> - ⬇️ **[Прямая загрузка `winterheart-1.0.0.jar`](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.0/releases/winterheart-1.0.0.jar)**
+> - 📦 [Страница файла в ветке `release/v1.0.0`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.0/releases/winterheart-1.0.0.jar) (`SHA-256: 47466e3d400a79dc6611becf4ba72668425096d15a5a2f662cd9e439431d4e94`)
 
 ---
 
@@ -40,7 +44,8 @@
 2. Обязательные моды-зависимости:
    - **Fabric API** (`0.116.18+1.21.1` или совместимая для `1.21.1`)
    - **TerraBlender (Fabric)** (`1.21.1-4.1.0.8` или выше для `1.21.1`)
-3. Поместите `winterheart-1.0.0.jar` в папку `mods/` (готовый `.jar` доступен на ветке `release/v1.0.0`).
+3. Скачайте [**`winterheart-1.0.0.jar`** (прямая ссылка)](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.0/releases/winterheart-1.0.0.jar) ([страница файла в ветке `release/v1.0.0`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.0/releases/winterheart-1.0.0.jar)) и поместите его в папку `mods/`.
+   - `SHA-256`: `47466e3d400a79dc6611becf4ba72668425096d15a5a2f662cd9e439431d4e94`
 
 ### Команды администрирования
 - `/winterheart blizzard <calm|snowfall|blizzard|status>`
