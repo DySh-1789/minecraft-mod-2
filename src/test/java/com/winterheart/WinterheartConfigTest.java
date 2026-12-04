@@ -31,4 +31,32 @@ class WinterheartConfigTest {
         assertEquals(200, loaded.minCalmTicks);
         assertEquals(0.0f, loaded.windSoundVolume);
     }
+
+    @Test
+    void serverSyncOverridesLocalFlagsAndClearsCleanly() {
+        WinterheartConfig local = new WinterheartConfig();
+        local.eternalWinterEnabled = true;
+        local.blizzardsEnabled = true;
+        local.footprintsEnabled = true;
+        local.thermalComfortEnabled = true;
+        WinterheartConfig.setInstance(local);
+        WinterheartConfig.clearServerSync();
+
+        assertTrue(WinterheartConfig.isEternalWinterActive());
+        assertTrue(WinterheartConfig.areBlizzardsActive());
+        assertTrue(WinterheartConfig.areFootprintsActive());
+        assertTrue(WinterheartConfig.isThermalComfortActive());
+
+        WinterheartConfig.applyServerSync(false, false, false, false);
+        assertFalse(WinterheartConfig.isEternalWinterActive());
+        assertFalse(WinterheartConfig.areBlizzardsActive());
+        assertFalse(WinterheartConfig.areFootprintsActive());
+        assertFalse(WinterheartConfig.isThermalComfortActive());
+
+        WinterheartConfig.clearServerSync();
+        assertTrue(WinterheartConfig.isEternalWinterActive());
+        assertTrue(WinterheartConfig.areBlizzardsActive());
+        assertTrue(WinterheartConfig.areFootprintsActive());
+        assertTrue(WinterheartConfig.isThermalComfortActive());
+    }
 }

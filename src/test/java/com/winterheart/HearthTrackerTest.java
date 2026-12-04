@@ -54,4 +54,20 @@ class HearthTrackerTest {
         HearthTracker.setLitHearth(Level.NETHER, hearthA, false);
         assertFalse(HearthTracker.isNearLitHearth(Level.NETHER, hearthA, 4));
     }
+
+    @Test
+    void warmLanternProtectionAndAtomicCleanupWorkCorrectly() {
+        BlockPos lantern = new BlockPos(10, 65, 10);
+        HearthTracker.setWarmLantern(Level.OVERWORLD, lantern, true);
+        assertTrue(HearthTracker.isProtectedFromSnowdrift(Level.OVERWORLD, new BlockPos(12, 65, 10)));
+        assertFalse(HearthTracker.isProtectedFromSnowdrift(Level.OVERWORLD, new BlockPos(20, 65, 10)));
+
+        HearthTracker.onChunkUnload(Level.OVERWORLD, ChunkPos.asLong(0, 0));
+        assertFalse(HearthTracker.isProtectedFromSnowdrift(Level.OVERWORLD, lantern));
+
+        HearthTracker.setWarmLantern(Level.OVERWORLD, lantern, true);
+        assertTrue(HearthTracker.isProtectedFromSnowdrift(Level.OVERWORLD, lantern));
+        HearthTracker.setWarmLantern(Level.OVERWORLD, lantern, false);
+        assertFalse(HearthTracker.isProtectedFromSnowdrift(Level.OVERWORLD, lantern));
+    }
 }

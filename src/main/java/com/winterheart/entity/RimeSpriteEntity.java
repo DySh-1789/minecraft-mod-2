@@ -136,8 +136,17 @@ public class RimeSpriteEntity extends PathfinderMob {
         double len = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
         double tx = getX() + (dx / len) * 10.0;
         double tz = getZ() + (dz / len) * 10.0;
-        int ty = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(tx), (int) Math.floor(tz));
+        int cx = net.minecraft.util.Mth.floor(tx) >> 4;
+        int cz = net.minecraft.util.Mth.floor(tz) >> 4;
+        if (!level().hasChunk(cx, cz)) return;
+        int ty = level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.util.Mth.floor(tx), net.minecraft.util.Mth.floor(tz));
         getNavigation().moveTo(tx, ty, tz, 1.45);
+    }
+
+    @Override
+    public SoundSource getSoundSource() {
+        return SoundSource.HOSTILE;
     }
 
     @Override

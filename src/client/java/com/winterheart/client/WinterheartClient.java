@@ -20,6 +20,7 @@ import com.winterheart.client.render.entity.GlacierWardenRenderer;
 import com.winterheart.client.render.entity.RimeShardRenderer;
 import com.winterheart.client.render.entity.RimeSpriteModel;
 import com.winterheart.client.render.entity.RimeSpriteRenderer;
+import com.winterheart.config.WinterheartConfig;
 import com.winterheart.network.WinterheartNetworking;
 import com.winterheart.registry.WinterheartBlocks;
 import com.winterheart.registry.WinterheartEntities;
@@ -34,6 +35,7 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
@@ -44,6 +46,17 @@ import net.minecraft.world.item.component.LodestoneTracker;
 public class WinterheartClient implements ClientModInitializer {
     private static ClientLevel lastClientLevel = null;
 
+    private static void handleLevelTransition(Minecraft client) {
+        if (client.level != lastClientLevel) {
+            lastClientLevel = client.level;
+            ClientWinterState.reset();
+            ShelterDetector.reset();
+            BlizzardParticleEmitter.reset();
+            SnowFootprintTracker.clear();
+            WinterSoundController.stopLoops();
+        }
+    }
+
     @Override
     public void onInitializeClient() {
         registerBlockRenderLayers();
@@ -52,15 +65,10 @@ public class WinterheartClient implements ClientModInitializer {
         registerNetworking();
         registerCompassProperty();
 
+        ClientTickEvents.START_CLIENT_TICK.register(WinterheartClient::handleLevelTransition);
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.level != lastClientLevel) {
-                lastClientLevel = client.level;
-                ClientWinterState.reset();
-                ShelterDetector.reset();
-                BlizzardParticleEmitter.reset();
-                SnowFootprintTracker.clear();
-                WinterSoundController.stopLoops();
-            }
+            handleLevelTransition(client);
             ShelterDetector.tick(client);
             WinterSoundController.tick(client);
             BlizzardParticleEmitter.tick(client);
@@ -69,6 +77,7 @@ public class WinterheartClient implements ClientModInitializer {
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             lastClientLevel = null;
+            WinterheartConfig.clearServerSync();
             ClientWinterState.reset();
             ShelterDetector.reset();
             BlizzardParticleEmitter.reset();
@@ -120,17 +129,30 @@ public class WinterheartClient implements ClientModInitializer {
     }
 
     private void registerNetworking() {
+        ClientPlayNetworking.registerGlobalReceiver(WinterheartNetworking.ConfigSyncPayload.TYPE, (payload, ctx) ->
+                ctx.client().execute(() -> WinterheartConfig.applyServerSync(
+                        payload.eternalWinterEnabled(),
+                        payload.blizzardsEnabled(),
+                        payload.footprintsEnabled(),
+                        payload.thermalComfortEnabled())));
+
         ClientPlayNetworking.registerGlobalReceiver(WinterheartNetworking.BlizzardSyncPayload.TYPE, (payload, ctx) ->
-                ctx.client().execute(() -> ClientWinterState.updateBlizzard(
-                        payload.phaseOrdinal(), payload.intensity(), payload.windX(), payload.windZ())));
+                ctx.client().execute(() -> {
+                    handleLevelTransition(ctx.client());
+                    ClientWinterState.updateBlizzard(
+                            payload.phaseOrdinal(), payload.intensity(), payload.windX(), payload.windZ());
+                }));
 
         ClientPlayNetworking.registerGlobalReceiver(WinterheartNetworking.ThermalSyncPayload.TYPE, (payload, ctx) ->
-                ctx.client().execute(() -> ClientWinterState.updateThermal(
-                        payload.chill(), payload.cozy(), payload.sheltered(), payload.nearHearth())));
+                ctx.client().execute(() -> {
+                    handleLevelTransition(ctx.client());
+                    ClientWinterState.updateThermal(
+                            payload.chill(), payload.cozy(), payload.sheltered(), payload.nearHearth());
+                }));
 
         ClientPlayNetworking.registerGlobalReceiver(WinterheartNetworking.FootprintSpawnPayload.TYPE, (payload, ctx) ->
                 ctx.client().execute(() -> {
-                    if (ctx.client().level != null) {
+                    if (WinterheartConfig.areFootprintsActive() && ctx.client().level != null) {
                         ctx.client().level.addParticle(
                                 payload.spiritGlow() ? WinterheartParticles.SPIRIT_FOOTPRINT : WinterheartParticles.SNOW_FOOTPRINT,
                                 payload.x(), payload.y(), payload.z(), payload.yaw(), 0.0, 0.0);

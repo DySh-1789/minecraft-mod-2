@@ -10,6 +10,9 @@ import com.winterheart.weather.BlizzardManager;
 import com.winterheart.weather.BlizzardPhase;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -34,12 +37,27 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 public class BlizzardLanternerEntity extends PathfinderMob {
-    private boolean gifted = false;
+    private static final EntityDataAccessor<Boolean> DATA_GIFTED =
+            SynchedEntityData.defineId(BlizzardLanternerEntity.class, EntityDataSerializers.BOOLEAN);
     private int vanishTicks = 0;
     private int calmTicks = 0;
 
     public BlizzardLanternerEntity(EntityType<? extends BlizzardLanternerEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_GIFTED, false);
+    }
+
+    public boolean isGifted() {
+        return this.entityData.get(DATA_GIFTED);
+    }
+
+    public void setGifted(boolean value) {
+        this.entityData.set(DATA_GIFTED, value);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -76,7 +94,7 @@ public class BlizzardLanternerEntity extends PathfinderMob {
 
         if (!(level() instanceof ServerLevel sl)) return;
 
-        if (gifted) {
+        if (isGifted()) {
             vanishTicks--;
             if (vanishTicks <= 0) {
                 sl.sendParticles(WinterheartParticles.FROST_WIND_SNOW,
@@ -86,16 +104,24 @@ public class BlizzardLanternerEntity extends PathfinderMob {
             return;
         }
 
-        // Radiate gentle warmth to nearby players (6.5m) & guide toward players in storms (up to 16m)
+        // Radiate gentle warmth to nearby players (6.5m) & guide toward nearest player in storms (up to 16m)
         if (tickCount % 20 == 0 && getTarget() == null) {
-            for (ServerPlayer sp : sl.players()) {
+            boolean hasWarmNearby = false;
+            ServerPlayer nearestApproacher = null;
+            double nearestDistSq = 256.0;
+            for (ServerPlayer sp : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(16.0))) {
                 if (sp.isSpectator()) continue;
                 double dSq = sp.distanceToSqr(this);
                 if (dSq <= 42.25) {
                     ThermalPlayerHandler.boostCozy(sp, 4.0f);
-                } else if (dSq <= 256.0 && getNavigation().isDone()) {
-                    getNavigation().moveTo(sp, 0.9);
+                    hasWarmNearby = true;
+                } else if (dSq <= nearestDistSq) {
+                    nearestDistSq = dSq;
+                    nearestApproacher = sp;
                 }
+            }
+            if (!hasWarmNearby && nearestApproacher != null && getNavigation().isDone()) {
+                getNavigation().moveTo(nearestApproacher, 0.9);
             }
         }
 
@@ -116,7 +142,7 @@ public class BlizzardLanternerEntity extends PathfinderMob {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!gifted && (stack.is(WinterheartItems.WARMTH_BUNDLE) || stack.is(WinterheartItems.LANTERN_BERRIES))) {
+        if (!isGifted() && (stack.is(WinterheartItems.WARMTH_BUNDLE) || stack.is(WinterheartItems.LANTERN_BERRIES))) {
             if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                 boolean isBundle = stack.is(WinterheartItems.WARMTH_BUNDLE);
                 if (!player.getAbilities().instabuild) {
@@ -132,7 +158,7 @@ public class BlizzardLanternerEntity extends PathfinderMob {
                 playSound(WinterheartSounds.ENTITY_BLIZZARD_LANTERNER_GIFT, 1.0F, 1.05F);
                 sl.sendParticles(WinterheartParticles.HEARTH_EMBER,
                         getX(), getY() + 1.1, getZ(), 22, 0.45, 0.5, 0.45, 0.05);
-                gifted = true;
+                setGifted(true);
                 vanishTicks = 30;
             }
             return InteractionResult.sidedSuccess(level().isClientSide());
@@ -143,7 +169,7 @@ public class BlizzardLanternerEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("Gifted", gifted);
+        tag.putBoolean("Gifted", isGifted());
         tag.putInt("VanishTicks", vanishTicks);
         tag.putInt("CalmTicks", calmTicks);
     }
@@ -151,7 +177,7 @@ public class BlizzardLanternerEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.gifted = tag.getBoolean("Gifted");
+        this.setGifted(tag.getBoolean("Gifted"));
         this.vanishTicks = Math.max(0, tag.getInt("VanishTicks"));
         this.calmTicks = Math.max(0, tag.getInt("CalmTicks"));
     }

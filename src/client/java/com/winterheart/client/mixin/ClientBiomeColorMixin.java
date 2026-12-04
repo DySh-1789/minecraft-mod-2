@@ -18,7 +18,7 @@ public abstract class ClientBiomeColorMixin {
     @Inject(method = "calculateBlockTint", at = @At("RETURN"), cancellable = true)
     private void winterheart$frostBlockTint(BlockPos pos, ColorResolver colorResolver,
                                             CallbackInfoReturnable<Integer> cir) {
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
         ClientLevel level = (ClientLevel) (Object) this;
         if (!level.dimension().equals(Level.OVERWORLD)) return;
 

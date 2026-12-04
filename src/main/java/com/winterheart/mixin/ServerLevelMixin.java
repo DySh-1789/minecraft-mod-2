@@ -3,7 +3,6 @@ package com.winterheart.mixin;
 import com.winterheart.config.WinterheartConfig;
 import com.winterheart.weather.BlizzardManager;
 import com.winterheart.weather.BlizzardPhase;
-import com.winterheart.weather.BlizzardSavedData;
 import com.winterheart.world.HearthTracker;
 import com.winterheart.world.biome.WinterheartBiomes;
 import net.minecraft.core.BlockPos;
@@ -31,6 +30,9 @@ public abstract class ServerLevelMixin {
     @Unique
     private static final ThreadLocal<BlockPos.MutableBlockPos> WINTERHEART_MUTABLE_POS =
             ThreadLocal.withInitial(BlockPos.MutableBlockPos::new);
+    @Unique
+    private static final ThreadLocal<BlockPos.MutableBlockPos> WINTERHEART_BELOW_POS =
+            ThreadLocal.withInitial(BlockPos.MutableBlockPos::new);
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void winterheart$tickBlizzard(BooleanSupplier hasTimeLeft, CallbackInfo ci) {
@@ -46,15 +48,26 @@ public abstract class ServerLevelMixin {
         WinterheartConfig cfg = WinterheartConfig.get();
         if (!cfg.eternalWinterEnabled || !cfg.snowdriftAccumulationEnabled) return;
 
-        if (BlizzardSavedData.get(level).getMachine().getPhase() != BlizzardPhase.BLIZZARD) return;
+        if (BlizzardManager.getCachedOverworldPhase() != BlizzardPhase.BLIZZARD) return;
 
         RandomSource random = level.random;
-        if (random.nextInt(3) != 0) return;
+        if (random.nextInt(8) != 0) return;
 
         ChunkPos chunkPos = chunk.getPos();
-        int x = chunkPos.getMinBlockX() + random.nextInt(16);
-        int z = chunkPos.getMinBlockZ() + random.nextInt(16);
-        int topY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        int lx = random.nextInt(16);
+        int lz = random.nextInt(16);
+
+        // Guard neighbor chunks on chunk edges so block updates & light checks never trigger sync chunk loads
+        if ((lx == 0 && !level.hasChunk(chunkPos.x - 1, chunkPos.z))
+                || (lx == 15 && !level.hasChunk(chunkPos.x + 1, chunkPos.z))
+                || (lz == 0 && !level.hasChunk(chunkPos.x, chunkPos.z - 1))
+                || (lz == 15 && !level.hasChunk(chunkPos.x, chunkPos.z + 1))) {
+            return;
+        }
+
+        int x = chunkPos.getMinBlockX() + lx;
+        int z = chunkPos.getMinBlockZ() + lz;
+        int topY = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, lx, lz) + 1;
         if (topY <= level.getMinBuildHeight() || topY >= level.getMaxBuildHeight()) return;
 
         BlockPos.MutableBlockPos topPos = WINTERHEART_MUTABLE_POS.get().set(x, topY, z);
@@ -63,7 +76,7 @@ public abstract class ServerLevelMixin {
         if (level.getBrightness(LightLayer.BLOCK, topPos) >= 10) return;
         if (HearthTracker.isProtectedFromSnowdrift(level, topPos)) return;
 
-        BlockState state = level.getBlockState(topPos);
+        BlockState state = chunk.getBlockState(topPos);
         if (state.is(Blocks.SNOW)) {
             int layers = state.getValue(SnowLayerBlock.LAYERS);
             if (layers < cfg.maxBlizzardSnowLayers) {
@@ -73,9 +86,9 @@ public abstract class ServerLevelMixin {
                 level.setBlockAndUpdate(immutable, next);
             }
         } else if (state.isAir() && Blocks.SNOW.defaultBlockState().canSurvive(level, topPos)) {
-            BlockPos belowPos = topPos.below();
-            BlockState below = level.getBlockState(belowPos);
-            if (!below.is(Blocks.WATER) && !below.is(Blocks.ICE)) {
+            BlockPos.MutableBlockPos belowPos = WINTERHEART_BELOW_POS.get().set(x, topY - 1, z);
+            BlockState below = chunk.getBlockState(belowPos);
+            if (below.getFluidState().isEmpty() && !below.is(Blocks.ICE)) {
                 level.setBlockAndUpdate(topPos.immutable(), Blocks.SNOW.defaultBlockState());
             }
         }

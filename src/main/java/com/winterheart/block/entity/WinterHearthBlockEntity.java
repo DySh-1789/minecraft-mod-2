@@ -144,10 +144,10 @@ public class WinterHearthBlockEntity extends BlockEntity {
             return true;
         }
 
-        // 2. Fueling / lighting the hearth (avoid wasting fuel when already at max cap)
+        // 2. Fueling / lighting the hearth (avoid wasting large fuel when already nearly full)
         int addedTicks = getFuelTicks(stack);
         if (addedTicks > 0) {
-            if (burnTicksRemaining >= MAX_BURN_TICKS) {
+            if (burnTicksRemaining >= MAX_BURN_TICKS || burnTicksRemaining > MAX_BURN_TICKS - Math.min(addedTicks / 2, 6000)) {
                 if (!level.isClientSide()) {
                     sendStatusMessage(player);
                 }
@@ -193,6 +193,7 @@ public class WinterHearthBlockEntity extends BlockEntity {
         AABB box = new AABB(pos).inflate(14.0);
         List<ServerPlayer> players = level.getEntitiesOfClass(ServerPlayer.class, box);
         for (ServerPlayer sp : players) {
+            if (sp.isSpectator()) continue;
             sp.addEffect(new MobEffectInstance(WinterheartEffects.COZY, duration, amp, false, true));
             sp.removeEffect(WinterheartEffects.CHILLED);
             ThermalPlayerHandler.boostCozy(sp, cozyGain);

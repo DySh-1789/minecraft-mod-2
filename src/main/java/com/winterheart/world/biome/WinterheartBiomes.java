@@ -6,11 +6,14 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
 public final class WinterheartBiomes {
+    private static volatile boolean cacheInitialized = false;
+
     private WinterheartBiomes() {
     }
 
@@ -48,6 +51,7 @@ public final class WinterheartBiomes {
         if (biomeRegistry == null) return;
         for (Holder<Biome> holder : biomeRegistry.asHolderIdMap()) {
             boolean exempt = holder.is(ETERNAL_WINTER_EXEMPT) || holder.is(GEOTHERMAL_SPRINGS)
+                    || holder.is(BiomeTags.IS_NETHER) || holder.is(BiomeTags.IS_END)
                     || holder.is(Biomes.THE_VOID) || holder.is(Biomes.THE_END)
                     || holder.is(Biomes.END_HIGHLANDS) || holder.is(Biomes.END_MIDLANDS)
                     || holder.is(Biomes.SMALL_END_ISLANDS) || holder.is(Biomes.END_BARRENS)
@@ -56,11 +60,12 @@ public final class WinterheartBiomes {
                     || holder.is(Biomes.BASALT_DELTAS);
             ((WinterheartBiomeDuck) (Object) holder.value()).winterheart$setExempt(exempt);
         }
+        cacheInitialized = true;
     }
 
     public static boolean isExempt(Biome biome) {
         if (biome == null) return true;
-        if (biome.getBaseTemperature() >= 1.9f) return true;
+        if (!cacheInitialized && biome.getBaseTemperature() >= 1.9f) return true;
         return ((WinterheartBiomeDuck) (Object) biome).winterheart$isExempt();
     }
 

@@ -1,10 +1,18 @@
 package com.winterheart.world;
 
+import com.winterheart.block.entity.FrostChimeBlockEntity;
+import com.winterheart.block.entity.WinterHearthBlockEntity;
+import com.winterheart.registry.WinterheartBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import java.util.Map;
 import java.util.Set;
@@ -12,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Chunk-bucketed spatial registry of lit Winter Hearths, Frost Chimes, and Warm Lanterns per dimension.
- * Prevents O(N) global scans and cleans up cleanly on chunk/world unload to avoid memory leaks.
+ * Prevents O(N) global scans and recovers/cleans up cleanly on chunk load/unload to avoid memory leaks.
  */
 public final class HearthTracker {
     public static final int HEARTH_WARMTH_RADIUS = 12;
@@ -38,6 +46,41 @@ public final class HearthTracker {
         LIT_HEARTHS.remove(dimension);
         FROST_CHIMES.remove(dimension);
         WARM_LANTERNS.remove(dimension);
+    }
+
+    public static void onChunkLoad(ServerLevel level, LevelChunk chunk) {
+        if (level == null || chunk == null) return;
+
+        for (BlockEntity be : chunk.getBlockEntities().values()) {
+            if (be instanceof WinterHearthBlockEntity hearth && hearth.isLit()) {
+                setLitHearth(level, be.getBlockPos(), true);
+            } else if (be instanceof FrostChimeBlockEntity) {
+                setFrostChime(level, be.getBlockPos(), true);
+            }
+        }
+
+        LevelChunkSection[] sections = chunk.getSections();
+        int baseX = chunk.getPos().getMinBlockX();
+        int baseZ = chunk.getPos().getMinBlockZ();
+        for (int secIdx = 0; secIdx < sections.length; secIdx++) {
+            LevelChunkSection section = sections[secIdx];
+            if (section == null || section.hasOnlyAir()) continue;
+            if (!section.maybeHas(state ->
+                    state.is(WinterheartBlocks.CARVED_WINTER_LANTERN) || state.is(WinterheartBlocks.HEARTH_LANTERN))) {
+                continue;
+            }
+            int baseY = chunk.getSectionYFromSectionIndex(secIdx) << 4;
+            for (int ly = 0; ly < 16; ly++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    for (int lx = 0; lx < 16; lx++) {
+                        BlockState st = section.getBlockState(lx, ly, lz);
+                        if (st.is(WinterheartBlocks.CARVED_WINTER_LANTERN) || st.is(WinterheartBlocks.HEARTH_LANTERN)) {
+                            setWarmLantern(level, new BlockPos(baseX + lx, baseY + ly, baseZ + lz), true);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     public static void onChunkUnload(Level level, ChunkPos chunkPos) {
@@ -90,19 +133,21 @@ public final class HearthTracker {
                                      ResourceKey<Level> dimension, BlockPos pos, boolean add) {
         if (dimension == null || pos == null) return;
         long chunkKey = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
+        BlockPos immutable = pos.immutable();
         if (add) {
             ConcurrentHashMap<Long, Set<BlockPos>> dimMap = root.computeIfAbsent(dimension, k -> new ConcurrentHashMap<>());
-            dimMap.computeIfAbsent(chunkKey, k -> ConcurrentHashMap.newKeySet()).add(pos.immutable());
+            dimMap.compute(chunkKey, (k, existing) -> {
+                Set<BlockPos> set = existing != null ? existing : ConcurrentHashMap.newKeySet();
+                set.add(immutable);
+                return set;
+            });
         } else {
             ConcurrentHashMap<Long, Set<BlockPos>> dimMap = root.get(dimension);
             if (dimMap == null) return;
-            Set<BlockPos> bucket = dimMap.get(chunkKey);
-            if (bucket != null) {
-                bucket.remove(pos);
-                if (bucket.isEmpty()) {
-                    dimMap.remove(chunkKey, bucket);
-                }
-            }
+            dimMap.computeIfPresent(chunkKey, (k, existing) -> {
+                existing.remove(immutable);
+                return existing.isEmpty() ? null : existing;
+            });
         }
     }
 
@@ -133,11 +178,14 @@ public final class HearthTracker {
     }
 
     public static boolean isProtectedFromSnowdrift(Level level, BlockPos pos) {
-        if (level == null) return false;
-        ResourceKey<Level> dim = level.dimension();
-        return isNear(LIT_HEARTHS.get(dim), pos, HEARTH_MELT_RADIUS)
-                || isNear(FROST_CHIMES.get(dim), pos, CHIME_WARD_RADIUS)
-                || isNear(WARM_LANTERNS.get(dim), pos, LANTERN_MELT_RADIUS);
+        return level != null && isProtectedFromSnowdrift(level.dimension(), pos);
+    }
+
+    public static boolean isProtectedFromSnowdrift(ResourceKey<Level> dimension, BlockPos pos) {
+        if (dimension == null || pos == null) return false;
+        return isNear(LIT_HEARTHS.get(dimension), pos, HEARTH_MELT_RADIUS)
+                || isNear(FROST_CHIMES.get(dimension), pos, CHIME_WARD_RADIUS)
+                || isNear(WARM_LANTERNS.get(dimension), pos, LANTERN_MELT_RADIUS);
     }
 
     public static BlockPos findNearestRepellent(Level level, BlockPos origin, int radius) {

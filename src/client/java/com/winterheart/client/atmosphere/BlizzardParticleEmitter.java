@@ -37,7 +37,7 @@ public final class BlizzardParticleEmitter {
         ClientLevel level = client.level;
         if (player == null || level == null || client.isPaused()) return;
         if (!level.dimension().equals(Level.OVERWORLD)) return;
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
 
         ParticleStatus particleStatus = client.options.particles().get();
         if (particleStatus == ParticleStatus.MINIMAL) return;

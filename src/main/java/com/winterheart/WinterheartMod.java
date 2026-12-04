@@ -19,11 +19,14 @@ import com.winterheart.village.VillageTemplateInjector;
 import com.winterheart.village.WinterheartVillagers;
 import com.winterheart.weather.BlizzardManager;
 import com.winterheart.world.HearthTracker;
+import com.winterheart.world.WinterSearchCache;
+import com.winterheart.world.biome.WarmBiomeRemapper;
 import com.winterheart.world.biome.WinterheartBiomes;
 import com.winterheart.world.biome.WinterheartFeatures;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.CommonLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -51,6 +54,7 @@ public class WinterheartMod implements ModInitializer {
     @Override
     public void onInitialize() {
         Path configPath = FabricLoader.getInstance().getConfigDir().resolve("winterheart.json");
+        WinterheartConfig.setConfigPath(configPath);
         WinterheartConfig.setInstance(WinterheartConfig.loadFromPath(configPath));
 
         WinterheartSounds.init();
@@ -81,31 +85,52 @@ public class WinterheartMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             HearthTracker.clearAll();
             BlizzardManager.resetRuntimeState();
+            WinterSearchCache.clearAll();
+            ThermalPlayerHandler.clearAll();
+            WarmBiomeRemapper.invalidateBiomeSourceCaches();
             WinterheartBiomes.rebuildExemptCache(server.registryAccess().registryOrThrow(Registries.BIOME));
             VillageTemplateInjector.inject(server);
         });
 
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resourceManager, success) -> {
             if (success) {
+                WinterheartConfig reloaded = WinterheartConfig.reloadFromDisk();
+                WarmBiomeRemapper.invalidateBiomeSourceCaches();
+                WinterSearchCache.clearAll();
                 WinterheartBiomes.rebuildExemptCache(server.registryAccess().registryOrThrow(Registries.BIOME));
-                VillageTemplateInjector.inject(server);
+                WinterheartNetworking.sendConfigSyncToAll(server, reloaded);
             }
         });
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             HearthTracker.clearAll();
             BlizzardManager.resetRuntimeState();
+            WinterSearchCache.clearAll();
+            ThermalPlayerHandler.clearAll();
         });
+
+        ServerChunkEvents.CHUNK_LOAD.register(HearthTracker::onChunkLoad);
 
         ServerChunkEvents.CHUNK_UNLOAD.register((world, chunk) ->
                 HearthTracker.onChunkUnload(world, chunk.getPos()));
 
-        ServerWorldEvents.UNLOAD.register((server, world) ->
-                HearthTracker.clearDimension(world.dimension()));
+        ServerWorldEvents.UNLOAD.register((server, world) -> {
+            HearthTracker.clearDimension(world.dimension());
+            WinterSearchCache.clearDimension(world.dimension());
+        });
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            WinterheartNetworking.sendConfigSync(handler.player, WinterheartConfig.get());
             BlizzardManager.syncToPlayer(handler.player);
             WinterheartAdvancements.award(handler.player, "root");
+        });
+
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                ThermalPlayerHandler.clearPlayer(handler.player.getUUID()));
+
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+            ThermalPlayerHandler.resetThermal(newPlayer);
+            BlizzardManager.syncToPlayer(newPlayer);
         });
 
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
@@ -118,6 +143,6 @@ public class WinterheartMod implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(ThermalPlayerHandler::tickServer);
 
-        LOGGER.info("Winterheart v1.0.1 initialized.");
+        LOGGER.info("Winterheart v1.0.2 initialized.");
     }
 }

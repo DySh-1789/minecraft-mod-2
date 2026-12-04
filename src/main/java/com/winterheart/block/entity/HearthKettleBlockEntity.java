@@ -54,6 +54,11 @@ public class HearthKettleBlockEntity extends BlockEntity {
     public void dropContents(Level level, BlockPos pos) {
         Containers.dropContents(level, pos, ingredients);
         ingredients.clear();
+        if (servingsRemaining > 0 && !outputStack.isEmpty()) {
+            Block.popResource(level, pos, outputStack.copyWithCount(servingsRemaining));
+            servingsRemaining = 0;
+            outputStack = ItemStack.EMPTY;
+        }
     }
 
     public static boolean isHeatSourceBelow(Level level, BlockPos pos) {
@@ -131,10 +136,7 @@ public class HearthKettleBlockEntity extends BlockEntity {
                 }
                 return true;
             }
-            if (!level.isClientSide()) {
-                sendStatus(level, pos, player);
-            }
-            return true;
+            return false;
         }
 
         // Insert ingredient ONLY when kettle has an empty slot and no ready servings (never dupe bottles on insert!)

@@ -1,7 +1,7 @@
 package com.winterheart.item.relic;
 
 import com.winterheart.WinterheartMod;
-import com.winterheart.world.biome.WinterheartBiomes;
+import com.winterheart.world.WinterSearchCache;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -68,15 +68,9 @@ public class RimeCompassItem extends Item {
             }
 
             String mode = getMode(stack);
-            BlockPos target = null;
-            if (MODE_SPRINGS.equals(mode)) {
-                var found = sl.findClosestBiome3d(WinterheartBiomes::isGeothermalSprings, player.blockPosition(), 1600, 64, 64);
-                if (found != null) {
-                    target = found.getFirst();
-                }
-            } else {
-                target = sl.findNearestMapStructure(SHRINE_TAG, player.blockPosition(), 16, false);
-            }
+            BlockPos target = MODE_SPRINGS.equals(mode)
+                    ? WinterSearchCache.findNearestGeothermalSprings(sl, player.blockPosition(), 1200)
+                    : WinterSearchCache.findNearestShrine(sl, player.blockPosition(), 8);
 
             if (target != null) {
                 stack.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(GlobalPos.of(sl.dimension(), target)), false));
@@ -85,11 +79,11 @@ public class RimeCompassItem extends Item {
                 player.displayClientMessage(Component.translatable(
                         MODE_SPRINGS.equals(mode) ? "message.winterheart.compass_found_springs" : "message.winterheart.compass_found_shrine",
                         dist), true);
-                player.getCooldowns().addCooldown(this, 40);
+                player.getCooldowns().addCooldown(this, 160);
             } else {
                 stack.remove(DataComponents.LODESTONE_TRACKER);
                 player.displayClientMessage(Component.translatable("message.winterheart.compass_not_found"), true);
-                player.getCooldowns().addCooldown(this, 80);
+                player.getCooldowns().addCooldown(this, 200);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());

@@ -29,7 +29,7 @@ public abstract class FogRendererMixin {
     @Inject(method = "setupColor", at = @At("RETURN"))
     private static void winterheart$tintBlizzardFogColor(Camera camera, float partialTick, ClientLevel level,
                                                          int renderDistanceChunks, float bossColorModifier, CallbackInfo ci) {
-        if (!WinterheartConfig.get().eternalWinterEnabled || !level.dimension().equals(Level.OVERWORLD)) return;
+        if (!WinterheartConfig.isEternalWinterActive() || !level.dimension().equals(Level.OVERWORLD)) return;
         if (camera.getFluidInCamera() != FogType.NONE) return;
         if (camera.getEntity() instanceof LivingEntity living
                 && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) {
@@ -58,7 +58,7 @@ public abstract class FogRendererMixin {
         if (isFoggy) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
         if (camera.getFluidInCamera() != FogType.NONE) return;
         if (camera.getEntity() instanceof LivingEntity living
                 && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) {

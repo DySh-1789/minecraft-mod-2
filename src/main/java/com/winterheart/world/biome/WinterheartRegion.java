@@ -42,6 +42,9 @@ public class WinterheartRegion extends Region {
                 builder.replaceBiome(Biomes.LUKEWARM_OCEAN, Biomes.FROZEN_OCEAN);
                 builder.replaceBiome(Biomes.DEEP_LUKEWARM_OCEAN, Biomes.DEEP_FROZEN_OCEAN);
                 builder.replaceBiome(Biomes.BEACH, Biomes.SNOWY_BEACH);
+            } else {
+                builder.replaceBiome(Biomes.WINDSWEPT_GRAVELLY_HILLS, WinterheartBiomes.FROST_DUNES);
+                builder.replaceBiome(Biomes.OLD_GROWTH_SPRUCE_TAIGA, WinterheartBiomes.GEOTHERMAL_SPRINGS);
             }
 
             // Weave Ancient Frostwood Forest into cool forest slots so it feels lush & accessible

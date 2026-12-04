@@ -18,12 +18,18 @@ import java.util.Random;
 public final class BlizzardManager {
     private static final Random RANDOM = new Random();
     private static int syncTicker = 0;
+    private static volatile BlizzardPhase cachedOverworldPhase = BlizzardPhase.CALM_SNOW;
 
     private BlizzardManager() {
     }
 
     public static void resetRuntimeState() {
         syncTicker = 0;
+        cachedOverworldPhase = BlizzardPhase.CALM_SNOW;
+    }
+
+    public static BlizzardPhase getCachedOverworldPhase() {
+        return cachedOverworldPhase;
     }
 
     public static BlizzardStateMachine getMachine(ServerLevel level) {
@@ -51,6 +57,7 @@ public final class BlizzardManager {
         );
 
         BlizzardPhase after = machine.getPhase();
+        cachedOverworldPhase = after;
         if (cfg.eternalWinterEnabled) {
             if (after != BlizzardPhase.CALM_SNOW && (!level.isRaining() || level.isThundering())) {
                 level.setWeatherParameters(0, 6000, true, false);
@@ -76,6 +83,11 @@ public final class BlizzardManager {
         List<ServerPlayer> players = level.players();
         if (players.isEmpty()) return;
 
+        int maxLanterners = Math.min(8, Math.max(2, players.size()));
+        if (level.getEntities(WinterheartEntities.BLIZZARD_LANTERNER, e -> true).size() >= maxLanterners) {
+            return;
+        }
+
         RandomSource random = level.random;
         if (random.nextFloat() > 0.22f) return;
 
@@ -89,6 +101,9 @@ public final class BlizzardManager {
         int oz = target.getBlockZ() + random.nextInt(25) - 12;
         if (Math.abs(ox - target.getBlockX()) <= 6 && Math.abs(oz - target.getBlockZ()) <= 6) return;
 
+        // Guard BEFORE heightmap lookup so edge spawns never trigger synchronous chunk loading
+        if (!level.hasChunk(ox >> 4, oz >> 4)) return;
+
         BlockPos spawnPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(ox, 0, oz));
         if (!level.isLoaded(spawnPos)) return;
         if (WinterheartBiomes.isExempt(level.getBiome(spawnPos).value())) return;
@@ -98,13 +113,16 @@ public final class BlizzardManager {
         BlizzardLanternerEntity lanterner = WinterheartEntities.BLIZZARD_LANTERNER.create(level);
         if (lanterner != null) {
             lanterner.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
+            if (!level.noCollision(lanterner)) return;
             level.addFreshEntity(lanterner);
         }
     }
 
     public static void syncToPlayer(ServerPlayer player) {
         if (!(player.level() instanceof ServerLevel serverLevel)) return;
+        if (!serverLevel.dimension().equals(Level.OVERWORLD)) return;
         BlizzardStateMachine machine = getMachine(serverLevel);
+        cachedOverworldPhase = machine.getPhase();
         WinterheartNetworking.sendBlizzardSync(
                 player,
                 machine.getPhase().ordinal(),
@@ -115,7 +133,8 @@ public final class BlizzardManager {
     }
 
     public static void syncToAll(ServerLevel level, BlizzardStateMachine machine) {
-        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+        if (!level.dimension().equals(Level.OVERWORLD)) return;
+        for (ServerPlayer player : level.players()) {
             WinterheartNetworking.sendBlizzardSync(
                     player,
                     machine.getPhase().ordinal(),
@@ -131,6 +150,7 @@ public final class BlizzardManager {
         if (overworld == null) overworld = level;
         BlizzardSavedData data = BlizzardSavedData.get(overworld);
         data.getMachine().calmByHorn(durationTicks);
+        cachedOverworldPhase = data.getMachine().getPhase();
         data.setDirty();
         overworld.setWeatherParameters(durationTicks, 0, false, false);
         syncToAll(overworld, data.getMachine());
@@ -141,6 +161,7 @@ public final class BlizzardManager {
         if (overworld == null) overworld = level;
         BlizzardSavedData data = BlizzardSavedData.get(overworld);
         data.getMachine().forcePhase(phase, 6000);
+        cachedOverworldPhase = data.getMachine().getPhase();
         data.setDirty();
         if (phase == BlizzardPhase.CALM_SNOW) {
             overworld.setWeatherParameters(6000, 0, false, false);

@@ -30,7 +30,7 @@ public abstract class BiomeMixin implements WinterheartBiomeDuck {
 
     @Inject(method = "hasPrecipitation", at = @At("HEAD"), cancellable = true)
     private void winterheart$alwaysHasPrecipitation(CallbackInfoReturnable<Boolean> cir) {
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
         Biome self = (Biome) (Object) this;
         if (!WinterheartBiomes.isExempt(self)) {
             cir.setReturnValue(true);
@@ -39,7 +39,7 @@ public abstract class BiomeMixin implements WinterheartBiomeDuck {
 
     @Inject(method = "warmEnoughToRain", at = @At("HEAD"), cancellable = true)
     private void winterheart$neverWarmEnoughToRain(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
         Biome self = (Biome) (Object) this;
         if (!WinterheartBiomes.isExempt(self)) {
             cir.setReturnValue(false);
@@ -48,7 +48,7 @@ public abstract class BiomeMixin implements WinterheartBiomeDuck {
 
     @Inject(method = "getPrecipitationAt", at = @At("HEAD"), cancellable = true)
     private void winterheart$alwaysSnowPrecipitation(BlockPos pos, CallbackInfoReturnable<Biome.Precipitation> cir) {
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
         Biome self = (Biome) (Object) this;
         if (!WinterheartBiomes.isExempt(self)) {
             cir.setReturnValue(Biome.Precipitation.SNOW);
@@ -71,7 +71,7 @@ public abstract class BiomeMixin implements WinterheartBiomeDuck {
             cir.setReturnValue(false);
             return;
         }
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
+        if (!WinterheartConfig.isEternalWinterActive()) return;
         Biome self = (Biome) (Object) this;
         if (WinterheartBiomes.isExempt(self)) {
             cir.setReturnValue(false);

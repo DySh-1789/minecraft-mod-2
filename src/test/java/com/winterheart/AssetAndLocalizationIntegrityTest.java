@@ -108,15 +108,23 @@ class AssetAndLocalizationIntegrityTest {
     }
 
     @Test
-    void updatedLootTablesUseValid1211Schemas() throws IOException {
-        for (String ent : List.of("rime_sprite", "glacier_warden")) {
-            String raw = Files.readString(DATA.resolve("loot_table/entities/" + ent + ".json"), StandardCharsets.UTF_8);
-            JsonObject loot = JsonParser.parseString(raw).getAsJsonObject();
-            assertFalse(loot.getAsJsonArray("pools").isEmpty(), "Expected non-empty entity loot pool for " + ent);
-            assertTrue(raw.contains("minecraft:killed_by_player"), "Expected killed_by_player in " + ent);
-            assertTrue(raw.contains("minecraft:enchanted_count_increase"), "Expected enchanted_count_increase in " + ent);
-            assertTrue(raw.contains("minecraft:looting"), "Expected minecraft:looting in " + ent);
-        }
+    void updatedLootTablesAndBiomeTagsUseValid1211Schemas() throws IOException {
+        String spriteRaw = Files.readString(DATA.resolve("loot_table/entities/rime_sprite.json"), StandardCharsets.UTF_8);
+        JsonObject spriteLoot = JsonParser.parseString(spriteRaw).getAsJsonObject();
+        assertFalse(spriteLoot.getAsJsonArray("pools").isEmpty());
+        assertTrue(spriteRaw.contains("minecraft:killed_by_player"));
+        assertTrue(spriteRaw.contains("minecraft:enchanted_count_increase"));
+        assertTrue(spriteRaw.contains("minecraft:looting"));
+
+        String wardenRaw = Files.readString(DATA.resolve("loot_table/entities/glacier_warden.json"), StandardCharsets.UTF_8);
+        JsonObject wardenLoot = JsonParser.parseString(wardenRaw).getAsJsonObject();
+        JsonArray wardenPools = wardenLoot.getAsJsonArray("pools");
+        assertEquals(2, wardenPools.size(), "Expected Glacier Core pool + Rime Shard pool");
+        assertFalse(wardenPools.get(0).getAsJsonObject().has("conditions"),
+                "Glacier Core pool should drop unconditionally on boss death");
+        assertTrue(wardenPools.get(0).toString().contains("winterheart:glacier_core"));
+        assertTrue(wardenPools.get(1).toString().contains("minecraft:killed_by_player"));
+        assertTrue(wardenPools.get(1).toString().contains("minecraft:looting"));
 
         String leavesRaw = Files.readString(DATA.resolve("loot_table/blocks/frostwood_leaves.json"), StandardCharsets.UTF_8);
         assertTrue(leavesRaw.contains("minecraft:table_bonus"));
@@ -126,6 +134,15 @@ class AssetAndLocalizationIntegrityTest {
         assertTrue(bushRaw.contains("\"age\": \"2\""));
         assertTrue(bushRaw.contains("\"age\": \"3\""));
         assertTrue(bushRaw.contains("minecraft:explosion_decay"));
+
+        String frostDunesRaw = Files.readString(DATA.resolve("worldgen/biome/frost_dunes.json"), StandardCharsets.UTF_8);
+        assertFalse(frostDunesRaw.contains("minecraft:polar_bear"), "Dead polar_bear spawner should be removed");
+        assertTrue(frostDunesRaw.contains("minecraft:rabbit"));
+
+        String rabbitTag = Files.readString(RES.resolve("data/minecraft/tags/block/rabbits_spawnable_on.json"), StandardCharsets.UTF_8);
+        assertTrue(rabbitTag.contains("winterheart:frost_sand"));
+        String sandBlockTag = Files.readString(RES.resolve("data/minecraft/tags/block/sand.json"), StandardCharsets.UTF_8);
+        assertTrue(sandBlockTag.contains("winterheart:frost_sand"));
     }
 
     @Test

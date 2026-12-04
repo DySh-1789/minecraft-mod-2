@@ -38,7 +38,7 @@ public final class SnowFootprintTracker {
             clear();
             lastLevel = level;
         }
-        if (!WinterheartConfig.get().footprintsEnabled) return;
+        if (!WinterheartConfig.areFootprintsActive()) return;
         if (level == null || client.player == null || client.isPaused()) return;
         if (!level.dimension().equals(Level.OVERWORLD)) return;
 

@@ -8,12 +8,14 @@ import net.minecraft.world.level.biome.Biome;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Pure deterministic warm-biome replacement map so every hot/tropical vanilla biome
  * becomes a winter or frost biome while preserving sand/terracotta/bamboo progression paths.
  */
 public final class WarmBiomeRemapper {
+    private static final AtomicInteger CACHE_EPOCH = new AtomicInteger(0);
     private static final Map<String, String> WARM_TO_WINTER_IDS;
 
     static {
@@ -48,6 +50,14 @@ public final class WarmBiomeRemapper {
     }
 
     private WarmBiomeRemapper() {
+    }
+
+    public static int getCacheEpoch() {
+        return CACHE_EPOCH.get();
+    }
+
+    public static void invalidateBiomeSourceCaches() {
+        CACHE_EPOCH.incrementAndGet();
     }
 
     public static String remapId(String biomeId) {

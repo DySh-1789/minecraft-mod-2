@@ -40,15 +40,23 @@ public abstract class SnowLayerBlockMixin {
                 || living.hasEffect(WinterheartEffects.GUIDES_BLESSING)) {
             return;
         }
+        if (living.getControllingPassenger() instanceof LivingEntity rider) {
+            if ((rider instanceof Player rp && rp.getAbilities().flying)
+                    || rider.getItemBySlot(EquipmentSlot.FEET).is(WinterheartItems.WINTER_BOOTS)
+                    || rider.hasEffect(WinterheartEffects.GUIDES_BLESSING)) {
+                return;
+            }
+        }
 
-        // Horizontal-only slowdown preserves jump arcs and fall damage calculations
+        // Idempotent per-tick slowdown avoids compounding across block corners and preserves SMP prediction
         double slow = Math.max(0.68, 0.90 - (layers - 3) * 0.05);
-        Vec3 dm = living.getDeltaMovement();
-        living.setDeltaMovement(dm.x * slow, dm.y, dm.z * slow);
+        entity.makeStuckInBlock(state, new Vec3(slow, 1.0, slow));
 
         double dx = entity.getX() - entity.xo;
         double dz = entity.getZ() - entity.zo;
-        if (!level.isClientSide() && entity.tickCount % 16 == 0 && (dx * dx + dz * dz) > 0.002) {
+        if (!level.isClientSide() && entity.tickCount % 16 == 0
+                && pos.getX() == entity.getBlockX() && pos.getZ() == entity.getBlockZ()
+                && (dx * dx + dz * dz) > 0.002) {
             level.playSound(null, pos, WinterheartSounds.STEP_DEEP_SNOW, SoundSource.PLAYERS, 0.35F,
                     0.9F + level.random.nextFloat() * 0.2F);
         }

@@ -27,7 +27,8 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 
 public class HornOfCalmItem extends Item {
-    public static final int COOLDOWN_TICKS = 6000; // 5 minutes
+    public static final int COOLDOWN_TICKS = 12000; // 10 minutes
+    public static final int CALM_DURATION_TICKS = 8400; // 7 minutes (strictly less than cooldown)
 
     public HornOfCalmItem(Properties properties) {
         super(properties);
@@ -49,10 +50,13 @@ public class HornOfCalmItem extends Item {
         player.startUsingItem(hand);
         if (!level.isClientSide() && level instanceof ServerLevel sl) {
             sl.playSound(null, player.blockPosition(), WinterheartSounds.ITEM_HORN_OF_CALM, SoundSource.RECORDS, 2.5F, 1.0F);
-            BlizzardManager.calmByHorn(sl, 12000);
+            if (sl.dimension().equals(Level.OVERWORLD)) {
+                BlizzardManager.calmByHorn(sl, CALM_DURATION_TICKS);
+            }
 
             AABB area = player.getBoundingBox().inflate(24.0);
             for (ServerPlayer ally : sl.getEntitiesOfClass(ServerPlayer.class, area)) {
+                if (ally.isSpectator()) continue;
                 ally.removeEffect(WinterheartEffects.CHILLED);
                 ally.addEffect(new MobEffectInstance(WinterheartEffects.COZY, 3600, 1, false, true));
                 ThermalPlayerHandler.boostCozy(ally, 50.0f);

@@ -1,12 +1,13 @@
 package com.winterheart.entity;
 
+import com.winterheart.config.WinterheartConfig;
 import com.winterheart.network.WinterheartNetworking;
 import com.winterheart.registry.WinterheartAdvancements;
 import com.winterheart.registry.WinterheartEffects;
 import com.winterheart.registry.WinterheartEntities;
 import com.winterheart.registry.WinterheartItems;
 import com.winterheart.registry.WinterheartSounds;
-import com.winterheart.world.biome.WinterheartBiomes;
+import com.winterheart.world.WinterSearchCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -51,6 +53,8 @@ public class FrostStagEntity extends Animal {
     private BlockPos guideTarget = null;
     private int shedCooldown = 0;
     private int searchCooldown = 0;
+    private double lastTrackX = Double.NaN;
+    private double lastTrackZ = Double.NaN;
 
     public FrostStagEntity(EntityType<? extends FrostStagEntity> type, Level level) {
         super(type, level);
@@ -120,19 +124,21 @@ public class FrostStagEntity extends Animal {
                     }
 
                     if (guidingTicks <= 0 && searchCooldown <= 0 && serverLevel.dimension().equals(Level.OVERWORLD)) {
-                        BlockPos target = null;
-                        var biomePair = serverLevel.findClosestBiome3d(
-                                WinterheartBiomes::isGeothermalSprings, blockPosition(), 800, 64, 64);
-                        if (biomePair != null) {
-                            target = biomePair.getFirst();
-                        } else {
-                            target = serverLevel.findNearestMapStructure(SHRINE_TAG, blockPosition(), 12, false);
+                        if (WinterSearchCache.tryConsumePlayerSearchBudget(player.getUUID(), serverLevel.getGameTime(), 200L)) {
+                            BlockPos target = WinterSearchCache.findNearestGeothermalSprings(serverLevel, blockPosition(), 800);
+                            if (target == null) {
+                                target = WinterSearchCache.findNearestShrine(serverLevel, blockPosition(), 6);
+                            }
+                            this.guideTarget = target;
+                            this.searchCooldown = 400;
                         }
-                        this.guideTarget = target;
-                        this.searchCooldown = 400;
                     }
 
-                    this.guidingTicks = 600;
+                    if (this.guideTarget != null && serverLevel.dimension().equals(Level.OVERWORLD)) {
+                        this.guidingTicks = 600;
+                        this.lastTrackX = getX();
+                        this.lastTrackZ = getZ();
+                    }
                     if (player instanceof ServerPlayer sp) {
                         WinterheartAdvancements.award(sp, "guide_stag");
                         sp.displayClientMessage(Component.translatable(
@@ -153,6 +159,12 @@ public class FrostStagEntity extends Animal {
             if (shedCooldown > 0) shedCooldown--;
             if (searchCooldown > 0) searchCooldown--;
 
+            if (!sl.dimension().equals(Level.OVERWORLD)) {
+                guideTarget = null;
+                guidingTicks = 0;
+                return;
+            }
+
             if (guidingTicks > 0) {
                 guidingTicks--;
                 if (guideTarget != null && guidingTicks % 20 == 0) {
@@ -166,15 +178,23 @@ public class FrostStagEntity extends Animal {
                         double step = Math.min(10.0, dist);
                         double tx = getX() + (dx / dist) * step;
                         double tz = getZ() + (dz / dist) * step;
-                        int ty = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(tx), (int) Math.floor(tz));
-                        getNavigation().moveTo(tx, ty, tz, 1.05);
+                        if (sl.hasChunk(Mth.floor(tx) >> 4, Mth.floor(tz) >> 4)) {
+                            int ty = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(tx), Mth.floor(tz));
+                            getNavigation().moveTo(tx, ty, tz, 1.05);
+                        }
                     }
                 }
-                if (guidingTicks % 8 == 0) {
-                    float yawRad = (float) Math.toRadians(getYRot());
-                    for (ServerPlayer sp : sl.players()) {
-                        if (sp.distanceToSqr(this) <= 1024.0) {
-                            WinterheartNetworking.sendFootprintSpawn(sp, getX(), getY() + 0.02, getZ(), yawRad, true);
+                if (guidingTicks % 8 == 0 && guideTarget != null && onGround() && WinterheartConfig.get().footprintsEnabled) {
+                    double tdx = Double.isNaN(lastTrackX) ? 1.0 : getX() - lastTrackX;
+                    double tdz = Double.isNaN(lastTrackZ) ? 1.0 : getZ() - lastTrackZ;
+                    if (tdx * tdx + tdz * tdz >= 0.36) {
+                        lastTrackX = getX();
+                        lastTrackZ = getZ();
+                        float yawRad = (float) Math.toRadians(getYRot());
+                        for (ServerPlayer sp : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(32.0))) {
+                            if (!sp.isSpectator()) {
+                                WinterheartNetworking.sendFootprintSpawn(sp, getX(), getY() + 0.02, getZ(), yawRad, true);
+                            }
                         }
                     }
                 }

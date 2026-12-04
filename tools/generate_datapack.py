@@ -141,6 +141,15 @@ def gen_tags():
         "replace": False,
         "values": ["winterheart:frostwood_leaves"]
     })
+    write_json(MC / "tags" / "block" / "rabbits_spawnable_on.json", {
+        "replace": False,
+        "values": ["winterheart:frost_sand"]
+    })
+    for sub in ("block", "item"):
+        write_json(MC / "tags" / sub / "sand.json", {
+            "replace": False,
+            "values": ["winterheart:frost_sand"]
+        })
 
 
 def shaped(name, pattern, key, result_id, count=1, category="misc"):
@@ -587,7 +596,6 @@ def gen_loot_tables():
         "pools": [
             {
                 "bonus_rolls": 0.0,
-                "conditions": [{"condition": "minecraft:killed_by_player"}],
                 "entries": [{
                     "type": "minecraft:item",
                     "name": "winterheart:glacier_core",

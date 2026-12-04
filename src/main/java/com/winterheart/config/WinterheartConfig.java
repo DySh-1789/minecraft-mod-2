@@ -14,6 +14,13 @@ import java.nio.file.Path;
 public class WinterheartConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static volatile WinterheartConfig instance = new WinterheartConfig();
+    private static volatile Path configPath;
+
+    private static volatile boolean serverSynced = false;
+    private static volatile boolean syncedEternalWinter = true;
+    private static volatile boolean syncedBlizzards = true;
+    private static volatile boolean syncedFootprints = true;
+    private static volatile boolean syncedThermalComfort = true;
 
     public boolean eternalWinterEnabled = true;
     public boolean replaceWarmBiomes = true;
@@ -37,6 +44,48 @@ public class WinterheartConfig {
             config.validate();
             instance = config;
         }
+    }
+
+    public static void setConfigPath(Path path) {
+        configPath = path;
+    }
+
+    public static WinterheartConfig reloadFromDisk() {
+        Path p = configPath;
+        if (p != null) {
+            WinterheartConfig loaded = loadFromPath(p);
+            setInstance(loaded);
+            return loaded;
+        }
+        return instance;
+    }
+
+    public static void applyServerSync(boolean eternalWinter, boolean blizzards, boolean footprints, boolean thermalComfort) {
+        syncedEternalWinter = eternalWinter;
+        syncedBlizzards = blizzards;
+        syncedFootprints = footprints;
+        syncedThermalComfort = thermalComfort;
+        serverSynced = true;
+    }
+
+    public static void clearServerSync() {
+        serverSynced = false;
+    }
+
+    public static boolean isEternalWinterActive() {
+        return serverSynced ? syncedEternalWinter : instance.eternalWinterEnabled;
+    }
+
+    public static boolean areBlizzardsActive() {
+        return serverSynced ? syncedBlizzards : instance.blizzardsEnabled;
+    }
+
+    public static boolean areFootprintsActive() {
+        return serverSynced ? syncedFootprints : instance.footprintsEnabled;
+    }
+
+    public static boolean isThermalComfortActive() {
+        return serverSynced ? syncedThermalComfort : instance.thermalComfortEnabled;
     }
 
     public void validate() {

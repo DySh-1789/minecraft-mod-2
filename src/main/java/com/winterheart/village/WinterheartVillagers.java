@@ -102,7 +102,7 @@ public final class WinterheartVillagers {
             list.add((entity, random) -> {
                 if (!(entity.level() instanceof ServerLevel sl)) return null;
                 BlockPos shrinePos = sl.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
-                        ? sl.findNearestMapStructure(RimeCompassItem.SHRINE_TAG, entity.blockPosition(), 16, true)
+                        ? com.winterheart.world.WinterSearchCache.findNearestShrine(sl, entity.blockPosition(), 6)
                         : null;
                 if (shrinePos == null) {
                     return new MerchantOffer(new ItemCost(Items.EMERALD, 14),

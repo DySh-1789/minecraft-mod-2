@@ -39,7 +39,7 @@ public class CarvedWinterLanternBlock extends LanternBlock {
         // Gently melt excess snow layers within radius 3
         for (int i = 0; i < 4; i++) {
             BlockPos check = pos.offset(random.nextInt(7) - 3, random.nextInt(3) - 1, random.nextInt(7) - 3);
-            if (level.getBlockState(check).is(Blocks.SNOW)) {
+            if (level.isLoaded(check) && level.getBlockState(check).is(Blocks.SNOW)) {
                 level.removeBlock(check, false);
             }
         }

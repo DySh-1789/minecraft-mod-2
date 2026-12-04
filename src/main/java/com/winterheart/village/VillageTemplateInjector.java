@@ -62,15 +62,15 @@ public final class VillageTemplateInjector {
         }
 
         StructureTemplatePoolAccessor accessor = (StructureTemplatePoolAccessor) pool;
-        SinglePoolElement element = StructurePoolElement.single(templateId, emptyProcessors).apply(projection);
-
-        // Avoid duplicate injection on reload
+        // Avoid duplicate injection or allocation on reload
         String exactMarker = "[" + templateId + "]";
         for (Pair<StructurePoolElement, Integer> existing : accessor.winterheart$getRawTemplates()) {
             if (existing.getFirst().toString().contains(exactMarker)) {
                 return;
             }
         }
+
+        SinglePoolElement element = StructurePoolElement.single(templateId, emptyProcessors).apply(projection);
 
         List<Pair<StructurePoolElement, Integer>> raw = new ArrayList<>(accessor.winterheart$getRawTemplates());
         raw.add(Pair.of(element, weight));

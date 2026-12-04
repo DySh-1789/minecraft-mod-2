@@ -1,16 +1,38 @@
 package com.winterheart.network;
 
 import com.winterheart.WinterheartMod;
+import com.winterheart.config.WinterheartConfig;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class WinterheartNetworking {
     private WinterheartNetworking() {
+    }
+
+    public record ConfigSyncPayload(boolean eternalWinterEnabled, boolean blizzardsEnabled,
+                                    boolean footprintsEnabled, boolean thermalComfortEnabled)
+            implements CustomPacketPayload {
+        public static final Type<ConfigSyncPayload> TYPE =
+                new Type<>(WinterheartMod.id("config_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ConfigSyncPayload> STREAM_CODEC =
+                StreamCodec.composite(
+                        ByteBufCodecs.BOOL, ConfigSyncPayload::eternalWinterEnabled,
+                        ByteBufCodecs.BOOL, ConfigSyncPayload::blizzardsEnabled,
+                        ByteBufCodecs.BOOL, ConfigSyncPayload::footprintsEnabled,
+                        ByteBufCodecs.BOOL, ConfigSyncPayload::thermalComfortEnabled,
+                        ConfigSyncPayload::new
+                );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     public record BlizzardSyncPayload(int phaseOrdinal, float intensity, float windX, float windZ)
@@ -72,9 +94,31 @@ public final class WinterheartNetworking {
     }
 
     public static void registerPayloads() {
+        PayloadTypeRegistry.playS2C().register(ConfigSyncPayload.TYPE, ConfigSyncPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(BlizzardSyncPayload.TYPE, BlizzardSyncPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(ThermalSyncPayload.TYPE, ThermalSyncPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(FootprintSpawnPayload.TYPE, FootprintSpawnPayload.STREAM_CODEC);
+    }
+
+    public static void sendConfigSync(ServerPlayer player, WinterheartConfig cfg) {
+        ServerPlayNetworking.send(player, new ConfigSyncPayload(
+                cfg.eternalWinterEnabled,
+                cfg.blizzardsEnabled,
+                cfg.footprintsEnabled,
+                cfg.thermalComfortEnabled
+        ));
+    }
+
+    public static void sendConfigSyncToAll(MinecraftServer server, WinterheartConfig cfg) {
+        ConfigSyncPayload payload = new ConfigSyncPayload(
+                cfg.eternalWinterEnabled,
+                cfg.blizzardsEnabled,
+                cfg.footprintsEnabled,
+                cfg.thermalComfortEnabled
+        );
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ServerPlayNetworking.send(player, payload);
+        }
     }
 
     public static void sendBlizzardSync(ServerPlayer player, int phaseOrdinal, float intensity, float windX, float windZ) {

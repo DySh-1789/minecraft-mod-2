@@ -198,7 +198,7 @@ def build_storyteller_cabin():
     s.fill(1, 5, 1, 5, 5, 5, "minecraft:snow_block")
     s.set(3, 1, 1, "winterheart:winter_hearth", {"facing": "south", "lit": "true"},
           {"BurnTicks": IntTag(36000)})
-    s.set(3, 2, 1, "winterheart:hearth_kettle", {"facing": "south", "boiling": "true"})
+    s.set(3, 2, 1, "winterheart:hearth_kettle", {"facing": "south", "boiling": "false"})
     s.set(2, 3, 5, "winterheart:frost_chime")
     s.set(4, 3, 5, "winterheart:carved_winter_lantern", {"hanging": "true", "waterlogged": "false"})
     s.set(1, 1, 1, "minecraft:chest", {"facing": "south"},
@@ -292,7 +292,7 @@ def build_village_templates():
 
     s.set(2, 1, 2, "winterheart:offering_table", {"facing": "south", "has_offering": "false"})
     s.set(4, 1, 1, "winterheart:winter_hearth", {"facing": "south", "lit": "true"}, {"BurnTicks": IntTag(48000)})
-    s.set(4, 2, 1, "winterheart:hearth_kettle", {"facing": "south", "boiling": "true"})
+    s.set(4, 2, 1, "winterheart:hearth_kettle", {"facing": "south", "boiling": "false"})
     s.set(2, 3, 5, "winterheart:carved_winter_lantern", {"hanging": "true", "waterlogged": "false"})
 
     s.set(3, 1, 6, "minecraft:jigsaw", {"orientation": "south_up"}, {

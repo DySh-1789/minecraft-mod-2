@@ -97,12 +97,6 @@
         "maxCount": 3,
         "minCount": 2,
         "weight": 8
-      },
-      {
-        "type": "minecraft:polar_bear",
-        "maxCount": 2,
-        "minCount": 1,
-        "weight": 2
       }
     ],
     "misc": [],

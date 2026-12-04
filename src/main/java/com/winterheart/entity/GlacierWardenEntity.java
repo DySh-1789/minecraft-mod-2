@@ -107,6 +107,24 @@ public class GlacierWardenEntity extends Monster {
         }
     }
 
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("SlamCooldown", slamCooldown);
+        tag.putInt("VolleyCooldown", volleyCooldown);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("SlamCooldown")) {
+            this.slamCooldown = Math.max(0, tag.getInt("SlamCooldown"));
+        }
+        if (tag.contains("VolleyCooldown")) {
+            this.volleyCooldown = Math.max(0, tag.getInt("VolleyCooldown"));
+        }
+    }
+
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {

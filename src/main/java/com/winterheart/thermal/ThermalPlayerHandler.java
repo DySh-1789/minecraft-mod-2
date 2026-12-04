@@ -22,22 +22,46 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public final class ThermalPlayerHandler {
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
 
+    private record SyncSnapshot(float chill, float cozy, boolean sheltered, boolean nearHearth) {
+    }
+
+    private static final Map<UUID, SyncSnapshot> LAST_SYNC = new ConcurrentHashMap<>();
+
     private ThermalPlayerHandler() {
     }
 
+    public static void clearPlayer(UUID uuid) {
+        if (uuid != null) {
+            LAST_SYNC.remove(uuid);
+        }
+    }
+
+    public static void clearAll() {
+        LAST_SYNC.clear();
+    }
+
     public static void boostCozy(ServerPlayer player, float amount) {
-        if (player == null) return;
+        if (player == null || player.isSpectator()) return;
+        if (!WinterheartConfig.get().thermalComfortEnabled
+                || !player.level().dimension().equals(Level.OVERWORLD)
+                || player.isCreative()) {
+            return;
+        }
         WinterPlayerData current = player.getAttachedOrCreate(WinterPlayerData.ATTACHMENT);
         float newChill = ThermalComfortCalculator.clamp(current.chill() - amount * 0.6f);
         float newCozy = ThermalComfortCalculator.clamp(current.cozy() + amount);
         player.setAttached(WinterPlayerData.ATTACHMENT, new WinterPlayerData(newChill, newCozy));
         sync(player, newChill, newCozy, !player.level().canSeeSky(player.blockPosition().above()),
-                HearthTracker.isNearLitHearth(player.level(), player.blockPosition(), HearthTracker.HEARTH_WARMTH_RADIUS));
+                HearthTracker.isNearLitHearth(player.level(), player.blockPosition(), HearthTracker.HEARTH_WARMTH_RADIUS), false);
     }
 
     public static void resetThermal(ServerPlayer player) {
@@ -45,7 +69,7 @@ public final class ThermalPlayerHandler {
         player.setAttached(WinterPlayerData.ATTACHMENT, new WinterPlayerData(0.0f, 0.0f));
         player.removeEffect(WinterheartEffects.CHILLED);
         player.removeEffect(WinterheartEffects.COZY);
-        sync(player, 0.0f, 0.0f, false, false);
+        sync(player, 0.0f, 0.0f, false, false, true);
     }
 
     public static void tickServer(MinecraftServer server) {
@@ -57,11 +81,13 @@ public final class ThermalPlayerHandler {
 
             if (!enabled || !level.dimension().equals(Level.OVERWORLD) || player.isCreative() || player.isSpectator()) {
                 WinterPlayerData existing = player.getAttachedOrCreate(WinterPlayerData.ATTACHMENT);
-                if (existing.chill() > 0.0f || existing.cozy() > 0.0f || player.hasEffect(WinterheartEffects.CHILLED)) {
-                    resetThermal(player);
-                } else {
-                    sync(player, 0.0f, 0.0f, !level.dimension().equals(Level.OVERWORLD), false);
+                if (existing.chill() > 0.0f || existing.cozy() > 0.0f) {
+                    player.setAttached(WinterPlayerData.ATTACHMENT, new WinterPlayerData(0.0f, 0.0f));
                 }
+                if (player.hasEffect(WinterheartEffects.CHILLED)) {
+                    player.removeEffect(WinterheartEffects.CHILLED);
+                }
+                sync(player, 0.0f, 0.0f, !level.dimension().equals(Level.OVERWORLD), false, false);
                 continue;
             }
 
@@ -108,7 +134,7 @@ public final class ThermalPlayerHandler {
                 player.removeEffect(WinterheartEffects.CHILLED);
             }
 
-            sync(player, out.newChill(), out.newCozy(), !exposed, nearHearth);
+            sync(player, out.newChill(), out.newCozy(), !exposed, nearHearth, false);
         }
     }
 
@@ -123,7 +149,17 @@ public final class ThermalPlayerHandler {
         return count;
     }
 
-    private static void sync(ServerPlayer player, float chill, float cozy, boolean sheltered, boolean nearHearth) {
+    private static void sync(ServerPlayer player, float chill, float cozy, boolean sheltered, boolean nearHearth, boolean force) {
+        UUID id = player.getUUID();
+        SyncSnapshot prev = LAST_SYNC.get(id);
+        if (!force && prev != null
+                && Math.abs(chill - prev.chill()) < 0.5f
+                && Math.abs(cozy - prev.cozy()) < 0.5f
+                && sheltered == prev.sheltered()
+                && nearHearth == prev.nearHearth()) {
+            return;
+        }
+        LAST_SYNC.put(id, new SyncSnapshot(chill, cozy, sheltered, nearHearth));
         WinterheartNetworking.sendThermalSync(player, chill, cozy, sheltered, nearHearth);
     }
 }

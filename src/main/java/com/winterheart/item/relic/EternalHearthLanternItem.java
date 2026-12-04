@@ -44,6 +44,7 @@ public class EternalHearthLanternItem extends Item {
         if (player.tickCount % 20 == 0 && level instanceof ServerLevel sl) {
             AABB aura = player.getBoundingBox().inflate(5.5);
             for (ServerPlayer ally : sl.getEntitiesOfClass(ServerPlayer.class, aura)) {
+                if (ally.isSpectator()) continue;
                 ally.removeEffect(WinterheartEffects.CHILLED);
                 ally.addEffect(new MobEffectInstance(WinterheartEffects.COZY, 80, 0, true, false, true));
                 ThermalPlayerHandler.boostCozy(ally, 3.0f);
