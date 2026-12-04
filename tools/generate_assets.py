@@ -37,11 +37,12 @@ def px(img: Image.Image, x: int, y: int, rgba):
         img.putpixel((x, y), rgba)
 
 
-def noisy_fill(size: int, base_rgb, variance: int, seed: int) -> Image.Image:
+def noisy_fill(size: int, base_rgb, variance: int, seed: int, height: int = None) -> Image.Image:
+    h = size if height is None else height
     rng = random.Random(seed)
-    img = Image.new("RGBA", (size, size))
+    img = Image.new("RGBA", (size, h))
     r0, g0, b0 = base_rgb
-    for y in range(size):
+    for y in range(h):
         for x in range(size):
             d = rng.randint(-variance, variance)
             px(img, x, y, (
@@ -437,13 +438,15 @@ def gen_misc_textures():
     d.rectangle([18, 24, 34, 34], fill=(242, 198, 92, 240))
     save_png(ASSETS / "textures" / "entity" / "villager" / "profession" / "hearthkeeper.png", vprof)
 
-    # Entity Skins (64x64)
+    # Entity Skins
     ent_dir = ASSETS / "textures" / "entity"
-    # Frost Stag: snowy white fur, cyan glowing runes/antlers, dark eyes
+    # Frost Stag: snowy white fur, cyan glowing runes/antlers at non-overlapping U:50..62, dark/cyan eyes
     stag = noisy_fill(64, (236, 244, 250), 6, 301)
     sd = ImageDraw.Draw(stag)
-    sd.rectangle([46, 0, 56, 20], fill=(122, 224, 246, 255)) # antler UV region
-    sd.rectangle([22, 26, 25, 28], fill=(72, 214, 232, 255)) # glowing eyes
+    sd.rectangle([50, 0, 62, 19], fill=(122, 224, 246, 255)) # antler UV region (50..62, 0..20)
+    sd.rectangle([22, 26, 25, 28], fill=(72, 214, 232, 255)) # glowing eyes accent
+    sd.rectangle([27, 32, 28, 33], fill=(42, 192, 220, 255))
+    sd.rectangle([31, 32, 32, 33], fill=(42, 192, 220, 255))
     save_png(ent_dir / "frost_stag.png", stag)
 
     # Blizzard Lanterner: slate-navy winter cloak, bright golden lantern UV
@@ -460,11 +463,20 @@ def gen_misc_textures():
     spd.rectangle([8, 9, 13, 12], fill=(255, 255, 255, 255)) # mischievous glowing eyes
     save_png(ent_dir / "rime_sprite.png", sprite)
 
-    # Glacier Warden: carved dark froststone & glowing cyan glacier core
-    warden = noisy_fill(64, (64, 92, 118), 9, 304)
+    # Glacier Warden (64x128): carved dark froststone & glowing cyan glacier core matching non-overlapping UVs
+    warden = noisy_fill(64, (64, 92, 118), 9, 304, height=128)
     wd = ImageDraw.Draw(warden)
-    wd.rectangle([10, 22, 26, 36], fill=(142, 232, 255, 255)) # core glow
-    wd.rectangle([36, 0, 48, 16], fill=(166, 238, 255, 255)) # frost horns
+    # Head face (U:9..18, V:9..17): glowing cyan eyes
+    wd.rectangle([10, 12, 12, 13], fill=(166, 244, 255, 255))
+    wd.rectangle([15, 12, 17, 13], fill=(166, 244, 255, 255))
+    # Frost horns (U:36..48, V:0..16)
+    wd.rectangle([36, 0, 48, 16], fill=(166, 238, 255, 255))
+    # Torso front (U:11..29, V:28..46): glowing glacier core
+    wd.rectangle([16, 33, 24, 41], fill=(102, 214, 248, 255))
+    wd.rectangle([18, 35, 22, 39], fill=(178, 248, 255, 255))
+    # Arm frost runes (left_arm 0,46; right_arm 26,46)
+    wd.rectangle([7, 58, 12, 65], fill=(134, 226, 252, 255))
+    wd.rectangle([33, 58, 38, 65], fill=(134, 226, 252, 255))
     save_png(ent_dir / "glacier_warden.png", warden)
 
     # Mod Icon (64x64)
@@ -874,8 +886,8 @@ def make_tone(base_freq: float, end_freq: float, dur_s: float, grit: float = 0.0
 def gen_sounds():
     sdir = ASSETS / "sounds"
     specs = {
-        "ambient/blizzard_wind_outdoor": ("ambient.blizzard_wind_outdoor", make_wind(4.0, 0.09, 1, 0.55), "ambient", True),
-        "ambient/blizzard_wind_indoor": ("ambient.blizzard_wind_indoor", make_wind(4.0, 0.025, 2, 0.38), "ambient", True),
+        "ambient/blizzard_wind_outdoor": ("ambient.blizzard_wind_outdoor", make_wind(4.0, 0.09, 1, 0.55), "ambient", False),
+        "ambient/blizzard_wind_indoor": ("ambient.blizzard_wind_indoor", make_wind(4.0, 0.025, 2, 0.38), "ambient", False),
         "block/hearth_crackle": ("block.hearth_crackle", make_crackle(3), "block", False),
         "block/frost_chime": ("block.frost_chime", make_chime([1046.5, 1318.5, 1567.98]), "block", False),
         "block/kettle_bubble": ("block.kettle_bubble", make_tone(320.0, 520.0, 0.35, 0.25), "block", False),

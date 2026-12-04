@@ -13,9 +13,9 @@ public final class WinterheartSurfaceRules {
     public static SurfaceRules.RuleSource makeRules() {
         SurfaceRules.ConditionSource aboveWater = SurfaceRules.waterBlockCheck(-1, 0);
         SurfaceRules.ConditionSource frostPatch = SurfaceRules.noiseCondition(Noises.SURFACE, -0.15, 0.35);
+        SurfaceRules.ConditionSource lushPatch = SurfaceRules.noiseCondition(Noises.SURFACE, 0.20, 0.85);
 
         SurfaceRules.RuleSource snowBlock = state(Blocks.SNOW_BLOCK);
-        SurfaceRules.RuleSource snowLayer = state(Blocks.SNOW);
         SurfaceRules.RuleSource frostSand = state(WinterheartBlocks.FROST_SAND);
         SurfaceRules.RuleSource sand = state(Blocks.SAND);
         SurfaceRules.RuleSource sandstone = state(Blocks.SANDSTONE);
@@ -61,17 +61,22 @@ public final class WinterheartSurfaceRules {
                 )
         );
 
-        // Geothermal Springs: volcanic calcite & basalt shoreline
+        // Geothermal Springs: moss/grass banks mixed with calcite & smooth basalt around warm pools
         SurfaceRules.RuleSource geothermalRule = SurfaceRules.ifTrue(
                 SurfaceRules.isBiome(WinterheartBiomes.GEOTHERMAL_SPRINGS),
                 SurfaceRules.sequence(
                         SurfaceRules.ifTrue(
                                 SurfaceRules.ON_FLOOR,
-                                SurfaceRules.sequence(
-                                        SurfaceRules.ifTrue(frostPatch, calcite),
-                                        smoothBasalt
+                                SurfaceRules.ifTrue(
+                                        aboveWater,
+                                        SurfaceRules.sequence(
+                                                SurfaceRules.ifTrue(lushPatch, grassBlock),
+                                                SurfaceRules.ifTrue(frostPatch, calcite),
+                                                mossBlock
+                                        )
                                 )
                         ),
+                        SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, smoothBasalt),
                         SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, basalt)
                 )
         );

@@ -114,4 +114,14 @@ public class HearthKettleBlock extends BaseEntityBlock {
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock())) {
+            if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HearthKettleBlockEntity kettle) {
+                kettle.dropContents(level, pos);
+            }
+            super.onRemove(state, level, pos, newState, movedByPiston);
+        }
+    }
 }

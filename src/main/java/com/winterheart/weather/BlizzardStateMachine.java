@@ -23,8 +23,8 @@ public class BlizzardStateMachine {
     public void loadState(BlizzardPhase phase, int ticksRemaining, float intensity, float windAngleRadians, int hornCalmTicks) {
         this.phase = phase == null ? BlizzardPhase.CALM_SNOW : phase;
         this.ticksRemaining = Math.max(1, ticksRemaining);
-        this.intensity = Math.max(0.0f, Math.min(1.0f, intensity));
-        this.windAngleRadians = windAngleRadians;
+        this.intensity = Float.isFinite(intensity) ? Math.max(0.0f, Math.min(1.0f, intensity)) : this.phase.getTargetIntensity();
+        this.windAngleRadians = Float.isFinite(windAngleRadians) ? windAngleRadians : 0.65f;
         this.hornCalmTicks = Math.max(0, hornCalmTicks);
     }
 
@@ -42,6 +42,9 @@ public class BlizzardStateMachine {
         if (hornCalmTicks > 0) {
             hornCalmTicks--;
             this.phase = BlizzardPhase.CALM_SNOW;
+            if (hornCalmTicks == 0) {
+                transitionNext(minCalmTicks, maxCalmTicks, minBlizzardTicks, maxBlizzardTicks, random);
+            }
             stepIntensityAndWind(0.05f);
             return;
         }
@@ -103,7 +106,7 @@ public class BlizzardStateMachine {
     public void calmByHorn(int durationTicks) {
         this.phase = BlizzardPhase.CALM_SNOW;
         this.hornCalmTicks = Math.max(200, durationTicks);
-        this.ticksRemaining = Math.max(this.ticksRemaining, durationTicks);
+        this.ticksRemaining = this.hornCalmTicks;
         this.intensity = Math.min(this.intensity, 0.25f);
     }
 

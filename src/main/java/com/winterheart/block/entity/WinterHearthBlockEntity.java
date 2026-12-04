@@ -1,6 +1,7 @@
 package com.winterheart.block.entity;
 
 import com.winterheart.block.WinterHearthBlock;
+import com.winterheart.item.relic.RimeCompassItem;
 import com.winterheart.registry.WinterheartAdvancements;
 import com.winterheart.registry.WinterheartBlockEntities;
 import com.winterheart.registry.WinterheartEffects;
@@ -18,7 +19,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,13 +35,15 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 
 public class WinterHearthBlockEntity extends BlockEntity {
-    public static final int EMBER_LOG_BURN_TICKS = 48000; // 2 full Minecraft days
+    public static final int EMBER_LOG_BURN_TICKS = 48000;
     public static final int STANDARD_FUEL_TICKS = 6000;
     public static final int MAX_BURN_TICKS = 96000;
 
     private int burnTicksRemaining = 0;
     private int meltCooldown = 0;
     private int soundCooldown = 0;
+    private boolean trackerRegistered = false;
+    private boolean trackerLitState = false;
 
     public WinterHearthBlockEntity(BlockPos pos, BlockState state) {
         super(WinterheartBlockEntities.WINTER_HEARTH, pos, state);
@@ -55,24 +60,43 @@ public class WinterHearthBlockEntity extends BlockEntity {
         return burnTicksRemaining;
     }
 
+    @Override
+    public void setRemoved() {
+        if (this.level != null && !this.level.isClientSide() && trackerRegistered) {
+            HearthTracker.setLitHearth(this.level, this.worldPosition, false);
+            trackerRegistered = false;
+            trackerLitState = false;
+        }
+        super.setRemoved();
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, WinterHearthBlockEntity be) {
         boolean shouldBeLit = be.burnTicksRemaining > 0;
         boolean currentlyLit = state.getValue(WinterHearthBlock.LIT);
 
         if (shouldBeLit) {
             be.burnTicksRemaining--;
-            HearthTracker.setLitHearth(level, pos, true);
+            if (!be.trackerRegistered || !be.trackerLitState) {
+                HearthTracker.setLitHearth(level, pos, true);
+                be.trackerRegistered = true;
+                be.trackerLitState = true;
+            }
             if (++be.meltCooldown >= 40) {
                 be.meltCooldown = 0;
                 be.clearNearbySnow(level, pos);
+                be.setChanged();
             }
-        } else {
+        } else if (!be.trackerRegistered || be.trackerLitState) {
             HearthTracker.setLitHearth(level, pos, false);
+            be.trackerRegistered = true;
+            be.trackerLitState = false;
         }
 
         boolean newLit = be.burnTicksRemaining > 0;
         if (currentlyLit != newLit) {
             level.setBlock(pos, state.setValue(WinterHearthBlock.LIT, newLit), 3);
+            HearthTracker.setLitHearth(level, pos, newLit);
+            be.trackerLitState = newLit;
             be.setChanged();
         }
     }
@@ -97,13 +121,14 @@ public class WinterHearthBlockEntity extends BlockEntity {
     private void clearNearbySnow(Level level, BlockPos pos) {
         for (int i = 0; i < 4; i++) {
             BlockPos check = pos.offset(level.random.nextInt(11) - 5, level.random.nextInt(3) - 1, level.random.nextInt(11) - 5);
-            if (level.getBlockState(check).is(Blocks.SNOW)) {
+            if (level.isLoaded(check) && level.getBlockState(check).is(Blocks.SNOW)) {
                 level.removeBlock(check, false);
             }
         }
     }
 
-    public boolean handleItemInteraction(Level level, BlockPos pos, BlockState state, Player player, ItemStack stack) {
+    public boolean handleItemInteraction(Level level, BlockPos pos, BlockState state,
+                                         Player player, InteractionHand hand, ItemStack stack) {
         if (stack.isEmpty()) return false;
 
         // 1. Sharing of Warmth Ritual on a lit hearth
@@ -119,29 +144,36 @@ public class WinterHearthBlockEntity extends BlockEntity {
             return true;
         }
 
-        // 2. Fueling / lighting the hearth
+        // 2. Fueling / lighting the hearth (avoid wasting fuel when already at max cap)
         int addedTicks = getFuelTicks(stack);
         if (addedTicks > 0) {
+            if (burnTicksRemaining >= MAX_BURN_TICKS) {
+                if (!level.isClientSide()) {
+                    sendStatusMessage(player);
+                }
+                return false;
+            }
             if (!level.isClientSide()) {
                 burnTicksRemaining = Math.min(MAX_BURN_TICKS, burnTicksRemaining + addedTicks);
                 if (!state.getValue(WinterHearthBlock.LIT)) {
                     level.setBlock(pos, state.setValue(WinterHearthBlock.LIT, true), 3);
-                    HearthTracker.setLitHearth(level, pos, true);
                 }
+                HearthTracker.setLitHearth(level, pos, true);
+                trackerRegistered = true;
+                trackerLitState = true;
+
                 if (!player.getAbilities().instabuild) {
                     if (stack.is(Items.FLINT_AND_STEEL)) {
-                        stack.hurtAndBreak(1, player, Player.getSlotForHand(player.getUsedItemHand()));
+                        stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
                     } else {
                         stack.shrink(1);
                     }
                 }
                 setChanged();
                 level.playSound(null, pos, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.85F, 1.0F);
-                if (player instanceof ServerPlayer serverPlayer) {
+                if (player instanceof ServerPlayer serverPlayer && level instanceof ServerLevel sl) {
                     WinterheartAdvancements.award(serverPlayer, "light_hearth");
-                    // Check if this hearth belongs to the Winterheart Shrine
-                    if (level.getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)
-                            || level.getBlockState(pos.below()).is(com.winterheart.registry.WinterheartBlocks.CARVED_FROSTSTONE)) {
+                    if (sl.structureManager().getStructureWithPieceAt(pos, RimeCompassItem.SHRINE_TAG).isValid()) {
                         WinterheartAdvancements.award(serverPlayer, "heart_of_winter");
                     }
                 }
@@ -214,6 +246,6 @@ public class WinterHearthBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        this.burnTicksRemaining = tag.getInt("BurnTicks");
+        this.burnTicksRemaining = Math.max(0, tag.getInt("BurnTicks"));
     }
 }

@@ -25,7 +25,6 @@ import com.winterheart.registry.WinterheartBlocks;
 import com.winterheart.registry.WinterheartEntities;
 import com.winterheart.registry.WinterheartItems;
 import com.winterheart.registry.WinterheartParticles;
-import com.winterheart.world.biome.WinterheartBiomes;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -35,14 +34,16 @@ import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.component.LodestoneTracker;
 
 public class WinterheartClient implements ClientModInitializer {
+    private static ClientLevel lastClientLevel = null;
+
     @Override
     public void onInitializeClient() {
         registerBlockRenderLayers();
@@ -52,20 +53,25 @@ public class WinterheartClient implements ClientModInitializer {
         registerCompassProperty();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != lastClientLevel) {
+                lastClientLevel = client.level;
+                ClientWinterState.reset();
+                ShelterDetector.reset();
+                BlizzardParticleEmitter.reset();
+                SnowFootprintTracker.clear();
+                WinterSoundController.stopLoops();
+            }
             ShelterDetector.tick(client);
             WinterSoundController.tick(client);
             BlizzardParticleEmitter.tick(client);
             SnowFootprintTracker.tick(client);
         });
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            if (client.level != null) {
-                WinterheartBiomes.rebuildExemptCache(client.level.registryAccess().registryOrThrow(Registries.BIOME));
-            }
-        });
-
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            lastClientLevel = null;
             ClientWinterState.reset();
+            ShelterDetector.reset();
+            BlizzardParticleEmitter.reset();
             SnowFootprintTracker.clear();
             WinterSoundController.stopLoops();
         });
@@ -74,8 +80,8 @@ public class WinterheartClient implements ClientModInitializer {
     }
 
     private void registerBlockRenderLayers() {
+        BlockRenderLayerMap.INSTANCE.putBlock(WinterheartBlocks.FROSTWOOD_LEAVES, RenderType.cutoutMipped());
         BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(),
-                WinterheartBlocks.FROSTWOOD_LEAVES,
                 WinterheartBlocks.FROSTWOOD_SAPLING,
                 WinterheartBlocks.LANTERN_BERRY_BUSH,
                 WinterheartBlocks.FROST_CHIME,

@@ -11,14 +11,19 @@ import com.winterheart.registry.WinterheartSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -26,10 +31,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 
 public class HearthKettleBlockEntity extends BlockEntity {
     public static final int BREW_TIME_TICKS = 100;
@@ -42,6 +49,11 @@ public class HearthKettleBlockEntity extends BlockEntity {
 
     public HearthKettleBlockEntity(BlockPos pos, BlockState state) {
         super(WinterheartBlockEntities.HEARTH_KETTLE, pos, state);
+    }
+
+    public void dropContents(Level level, BlockPos pos) {
+        Containers.dropContents(level, pos, ingredients);
+        ingredients.clear();
     }
 
     public static boolean isHeatSourceBelow(Level level, BlockPos pos) {
@@ -64,12 +76,20 @@ public class HearthKettleBlockEntity extends BlockEntity {
             be.brewProgress++;
             if (be.brewProgress >= BREW_TIME_TICKS) {
                 be.brewProgress = 0;
+                int emptyBottlesToDrop = 0;
                 for (int i = 0; i < be.ingredients.size(); i++) {
+                    ItemStack ing = be.ingredients.get(i);
+                    if (!ing.isEmpty() && (ing.is(Items.HONEY_BOTTLE) || ing.is(Items.POTION))) {
+                        emptyBottlesToDrop++;
+                    }
                     be.ingredients.set(i, ItemStack.EMPTY);
+                }
+                if (emptyBottlesToDrop > 0) {
+                    Block.popResource(level, pos.above(), new ItemStack(Items.GLASS_BOTTLE, emptyBottlesToDrop));
                 }
                 be.outputStack = new ItemStack(matchedRecipe);
                 be.servingsRemaining = 2;
-                be.setChanged();
+                be.syncAndMarkDirty();
                 level.playSound(null, pos, WinterheartSounds.BLOCK_KETTLE_BUBBLE, SoundSource.BLOCKS, 0.9F, 1.1F);
             }
         } else if (!heated || matchedRecipe == null) {
@@ -102,7 +122,6 @@ public class HearthKettleBlockEntity extends BlockEntity {
     public boolean handleInteraction(Level level, BlockPos pos, BlockState state, Player player, ItemStack stack) {
         if (stack.isEmpty()) return false;
 
-        // Collect finished brew with bottle/bowl
         if (servingsRemaining > 0 && !outputStack.isEmpty()) {
             boolean needsBowl = outputStack.is(WinterheartItems.WAYFARER_STEW);
             Item requiredContainer = needsBowl ? Items.BOWL : Items.GLASS_BOTTLE;
@@ -112,25 +131,22 @@ public class HearthKettleBlockEntity extends BlockEntity {
                 }
                 return true;
             }
+            if (!level.isClientSide()) {
+                sendStatus(level, pos, player);
+            }
+            return true;
         }
 
-        // Insert ingredient if kettle has empty slot and no waiting servings
+        // Insert ingredient ONLY when kettle has an empty slot and no ready servings (never dupe bottles on insert!)
         if (servingsRemaining == 0 && isValidIngredient(stack)) {
             for (int i = 0; i < ingredients.size(); i++) {
                 if (ingredients.get(i).isEmpty()) {
                     if (!level.isClientSide()) {
-                        ItemStack copy = stack.copyWithCount(1);
-                        ingredients.set(i, copy);
+                        ingredients.set(i, stack.copyWithCount(1));
                         if (!player.getAbilities().instabuild) {
-                            // Return glass bottle when pouring honey or water
-                            if (stack.is(Items.HONEY_BOTTLE) || stack.is(Items.POTION)) {
-                                stack.shrink(1);
-                                player.getInventory().placeItemBackInInventory(new ItemStack(Items.GLASS_BOTTLE));
-                            } else {
-                                stack.shrink(1);
-                            }
+                            stack.shrink(1);
                         }
-                        setChanged();
+                        syncAndMarkDirty();
                         level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 0.7F, 1.0F);
                         sendStatus(level, pos, player);
                     }
@@ -145,7 +161,6 @@ public class HearthKettleBlockEntity extends BlockEntity {
     public void handleEmptyHand(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) return;
 
-        // If servings ready, allow picking up directly (or auto-use container if carried, or pop item cleanly)
         if (servingsRemaining > 0 && !outputStack.isEmpty()) {
             boolean needsBowl = outputStack.is(WinterheartItems.WAYFARER_STEW);
             Item container = needsBowl ? Items.BOWL : Items.GLASS_BOTTLE;
@@ -164,7 +179,6 @@ public class HearthKettleBlockEntity extends BlockEntity {
             return;
         }
 
-        // Shift + empty hand clears ingredients back to player
         if (player.isShiftKeyDown()) {
             boolean returnedAny = false;
             for (int i = 0; i < ingredients.size(); i++) {
@@ -176,7 +190,7 @@ public class HearthKettleBlockEntity extends BlockEntity {
             }
             if (returnedAny) {
                 brewProgress = 0;
-                setChanged();
+                syncAndMarkDirty();
                 player.displayClientMessage(Component.translatable("message.winterheart.kettle_cleared"), true);
                 return;
             }
@@ -196,10 +210,18 @@ public class HearthKettleBlockEntity extends BlockEntity {
             servingsRemaining = 0;
             outputStack = ItemStack.EMPTY;
         }
-        setChanged();
+        syncAndMarkDirty();
         level.playSound(null, pos, SoundEvents.BOTTLE_FILL, SoundSource.BLOCKS, 0.85F, 1.05F);
         if (player instanceof ServerPlayer serverPlayer) {
             WinterheartAdvancements.award(serverPlayer, "brew_warmth");
+        }
+    }
+
+    private void syncAndMarkDirty() {
+        setChanged();
+        if (level != null && !level.isClientSide()) {
+            BlockState st = getBlockState();
+            level.sendBlockUpdated(worldPosition, st, st, 3);
         }
     }
 
@@ -265,7 +287,7 @@ public class HearthKettleBlockEntity extends BlockEntity {
 
     private static boolean isWaterPotion(ItemStack stack) {
         if (!stack.is(Items.POTION)) return false;
-        PotionContents contents = stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
         return contents != null && contents.is(Potions.WATER);
     }
 
@@ -326,14 +348,33 @@ public class HearthKettleBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
+        ingredients.clear();
         ContainerHelper.loadAllItems(tag, ingredients, registries);
-        this.servingsRemaining = tag.getInt("Servings");
-        this.brewProgress = tag.getInt("BrewProgress");
+        this.servingsRemaining = Math.max(0, tag.getInt("Servings"));
+        this.brewProgress = Math.max(0, tag.getInt("BrewProgress"));
+        this.outputStack = ItemStack.EMPTY;
         if (tag.contains("OutputItem")) {
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(tag.getString("OutputItem")));
-            this.outputStack = new ItemStack(item);
-        } else {
-            this.outputStack = ItemStack.EMPTY;
+            ResourceLocation parsed = ResourceLocation.tryParse(tag.getString("OutputItem"));
+            if (parsed != null) {
+                Item item = BuiltInRegistries.ITEM.get(parsed);
+                if (item != Items.AIR) {
+                    this.outputStack = new ItemStack(item);
+                }
+            }
         }
+        if (this.outputStack.isEmpty()) {
+            this.servingsRemaining = 0;
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
+    }
+
+    @Nullable
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

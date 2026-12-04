@@ -19,6 +19,15 @@ public class FrostChimeBlockEntity extends BlockEntity {
         super(WinterheartBlockEntities.FROST_CHIME, pos, state);
     }
 
+    @Override
+    public void setRemoved() {
+        if (this.level != null && !this.level.isClientSide() && registered) {
+            HearthTracker.setFrostChime(this.level, this.worldPosition, false);
+            registered = false;
+        }
+        super.setRemoved();
+    }
+
     public static void serverTick(Level level, BlockPos pos, BlockState state, FrostChimeBlockEntity be) {
         if (!be.registered) {
             HearthTracker.setFrostChime(level, pos, true);
@@ -34,6 +43,6 @@ public class FrostChimeBlockEntity extends BlockEntity {
     }
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, FrostChimeBlockEntity be) {
-        // Sound is played server-side for all nearby listeners cleanly
+        // Sound played server-side
     }
 }

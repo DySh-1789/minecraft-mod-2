@@ -128,6 +128,7 @@ def gen_tags():
             "winterheart:geothermal_vent",
             "winterheart:winter_hearth",
             "winterheart:hearth_kettle",
+            "winterheart:frost_chime",
             "winterheart:carved_winter_lantern",
             "winterheart:hearth_lantern",
         ]
@@ -135,6 +136,10 @@ def gen_tags():
     write_json(MC / "tags" / "block" / "mineable" / "shovel.json", {
         "replace": False,
         "values": ["winterheart:frost_sand"]
+    })
+    write_json(MC / "tags" / "block" / "mineable" / "hoe.json", {
+        "replace": False,
+        "values": ["winterheart:frostwood_leaves"]
     })
 
 
@@ -173,17 +178,12 @@ def gen_recipes():
     shaped("frostwood_slab", ["###"], {"#": item_ref("winterheart:frostwood_planks")}, "winterheart:frostwood_slab", 6, "building")
     shaped("frostwood_fence", ["#S#", "#S#"], {"#": item_ref("winterheart:frostwood_planks"), "S": item_ref("minecraft:stick")}, "winterheart:frostwood_fence", 3, "building")
 
-    # Stone & Frostsand
+    # Stone (frost_sand smelting is handled cleanly via #minecraft:smelts_to_glass)
     shaped("froststone_bricks", ["SS", "SP"], {"S": item_ref("minecraft:stone_bricks"), "P": item_ref("minecraft:packed_ice")}, "winterheart:froststone_bricks", 4, "building")
     shaped("carved_froststone", ["#", "#"], {"#": item_ref("winterheart:froststone_bricks")}, "winterheart:carved_froststone", 2, "building")
-    write_json(WH / "recipe" / "frost_sand_to_glass.json", {
-        "type": "minecraft:smelting",
-        "category": "blocks",
-        "cookingtime": 200,
-        "experience": 0.1,
-        "ingredient": item_ref("winterheart:frost_sand"),
-        "result": {"id": "minecraft:glass"},
-    })
+    redundant = WH / "recipe" / "frost_sand_to_glass.json"
+    if redundant.exists():
+        redundant.unlink()
 
     # Traditions & Hearth
     shaped("winter_hearth", ["SCS", "SFS", "SSS"], {
@@ -330,7 +330,24 @@ def gen_loot_tables():
         }]
     })
 
-    # Frostwood leaves loot table (shears/silk touch OR sapling + sticks)
+    # Frostwood leaves loot table (shears/silk touch OR Fortune sapling + Fortune stick pool)
+    not_shears_or_silk = {
+        "condition": "minecraft:inverted",
+        "term": {
+            "condition": "minecraft:any_of",
+            "terms": [
+                {"condition": "minecraft:match_tool", "predicate": {"items": "minecraft:shears"}},
+                {
+                    "condition": "minecraft:match_tool",
+                    "predicate": {
+                        "predicates": {
+                            "minecraft:enchantments": [{"enchantments": "minecraft:silk_touch", "levels": {"min": 1}}]
+                        }
+                    },
+                },
+            ],
+        },
+    }
     write_json(WH / "loot_table" / "blocks" / "frostwood_leaves.json", {
         "type": "minecraft:block",
         "pools": [
@@ -361,38 +378,95 @@ def gen_loot_tables():
                             "type": "minecraft:item",
                             "conditions": [
                                 {"condition": "minecraft:survives_explosion"},
-                                {"condition": "minecraft:random_chance", "chance": 0.08},
+                                {
+                                    "condition": "minecraft:table_bonus",
+                                    "enchantment": "minecraft:fortune",
+                                    "chances": [0.06, 0.075, 0.09, 0.12],
+                                },
                             ],
                             "name": "winterheart:frostwood_sapling",
                         },
                     ],
                 }],
                 "rolls": 1.0,
-            }
-        ]
+            },
+            {
+                "bonus_rolls": 0.0,
+                "conditions": [not_shears_or_silk],
+                "entries": [{
+                    "type": "minecraft:item",
+                    "conditions": [{
+                        "condition": "minecraft:table_bonus",
+                        "enchantment": "minecraft:fortune",
+                        "chances": [0.02, 0.022222223, 0.025, 0.033333335, 0.1],
+                    }],
+                    "functions": [
+                        {
+                            "add": False,
+                            "count": {"type": "minecraft:uniform", "min": 1.0, "max": 2.0},
+                            "function": "minecraft:set_count",
+                        },
+                        {"function": "minecraft:explosion_decay"},
+                    ],
+                    "name": "minecraft:stick",
+                }],
+                "rolls": 1.0,
+            },
+        ],
     })
 
-    # Lantern berry bush loot table
+    # Lantern berry bush loot table (age=2 & age=3 with Fortune + explosion_decay)
     write_json(WH / "loot_table" / "blocks" / "lantern_berry_bush.json", {
         "type": "minecraft:block",
-        "pools": [{
-            "bonus_rolls": 0.0,
-            "entries": [{
-                "type": "minecraft:item",
+        "functions": [{"function": "minecraft:explosion_decay"}],
+        "pools": [
+            {
+                "bonus_rolls": 0.0,
                 "conditions": [{
                     "block": "winterheart:lantern_berry_bush",
                     "condition": "minecraft:block_state_property",
                     "properties": {"age": "3"},
                 }],
-                "functions": [{
-                    "add": False,
-                    "count": {"type": "minecraft:uniform", "min": 2.0, "max": 3.0},
-                    "function": "minecraft:set_count",
+                "entries": [{"type": "minecraft:item", "name": "winterheart:lantern_berries"}],
+                "functions": [
+                    {
+                        "add": False,
+                        "count": {"type": "minecraft:uniform", "min": 2.0, "max": 3.0},
+                        "function": "minecraft:set_count",
+                    },
+                    {
+                        "enchantment": "minecraft:fortune",
+                        "formula": "minecraft:uniform_bonus_count",
+                        "function": "minecraft:apply_bonus",
+                        "parameters": {"bonusMultiplier": 1},
+                    },
+                ],
+                "rolls": 1.0,
+            },
+            {
+                "bonus_rolls": 0.0,
+                "conditions": [{
+                    "block": "winterheart:lantern_berry_bush",
+                    "condition": "minecraft:block_state_property",
+                    "properties": {"age": "2"},
                 }],
-                "name": "winterheart:lantern_berries",
-            }],
-            "rolls": 1.0,
-        }]
+                "entries": [{"type": "minecraft:item", "name": "winterheart:lantern_berries"}],
+                "functions": [
+                    {
+                        "add": False,
+                        "count": {"type": "minecraft:uniform", "min": 1.0, "max": 2.0},
+                        "function": "minecraft:set_count",
+                    },
+                    {
+                        "enchantment": "minecraft:fortune",
+                        "formula": "minecraft:uniform_bonus_count",
+                        "function": "minecraft:apply_bonus",
+                        "parameters": {"bonusMultiplier": 1},
+                    },
+                ],
+                "rolls": 1.0,
+            },
+        ],
     })
 
     # Chest loot tables
@@ -476,12 +550,73 @@ def gen_loot_tables():
         }]
     })
 
-    # Entity loot tables (additional drops are also handled cleanly in entities)
-    for ent in ["frost_stag", "blizzard_lanterner", "rime_sprite", "glacier_warden"]:
+    # Entity loot tables
+    for ent in ["frost_stag", "blizzard_lanterner"]:
         write_json(WH / "loot_table" / "entities" / f"{ent}.json", {
             "type": "minecraft:entity",
             "pools": []
         })
+
+    write_json(WH / "loot_table" / "entities" / "rime_sprite.json", {
+        "type": "minecraft:entity",
+        "pools": [{
+            "bonus_rolls": 0.0,
+            "conditions": [{"condition": "minecraft:killed_by_player"}],
+            "entries": [{
+                "type": "minecraft:item",
+                "name": "winterheart:ancient_rime_shard",
+                "functions": [
+                    {
+                        "add": False,
+                        "count": {"type": "minecraft:uniform", "min": 1.0, "max": 1.0},
+                        "function": "minecraft:set_count",
+                    },
+                    {
+                        "count": {"type": "minecraft:uniform", "min": 0.0, "max": 1.0},
+                        "enchantment": "minecraft:looting",
+                        "function": "minecraft:enchanted_count_increase",
+                    },
+                ],
+            }],
+            "rolls": 1.0,
+        }],
+    })
+
+    write_json(WH / "loot_table" / "entities" / "glacier_warden.json", {
+        "type": "minecraft:entity",
+        "pools": [
+            {
+                "bonus_rolls": 0.0,
+                "conditions": [{"condition": "minecraft:killed_by_player"}],
+                "entries": [{
+                    "type": "minecraft:item",
+                    "name": "winterheart:glacier_core",
+                }],
+                "rolls": 1.0,
+            },
+            {
+                "bonus_rolls": 0.0,
+                "conditions": [{"condition": "minecraft:killed_by_player"}],
+                "entries": [{
+                    "type": "minecraft:item",
+                    "name": "winterheart:ancient_rime_shard",
+                    "functions": [
+                        {
+                            "add": False,
+                            "count": {"type": "minecraft:uniform", "min": 2.0, "max": 4.0},
+                            "function": "minecraft:set_count",
+                        },
+                        {
+                            "count": {"type": "minecraft:uniform", "min": 0.0, "max": 1.0},
+                            "enchantment": "minecraft:looting",
+                            "function": "minecraft:enchanted_count_increase",
+                        },
+                    ],
+                }],
+                "rolls": 1.0,
+            },
+        ],
+    })
 
 
 def gen_advancements():

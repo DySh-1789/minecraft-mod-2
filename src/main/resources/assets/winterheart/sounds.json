@@ -5,7 +5,7 @@
     "sounds": [
       {
         "name": "winterheart:ambient/blizzard_wind_outdoor",
-        "stream": true
+        "stream": false
       }
     ]
   },
@@ -15,7 +15,7 @@
     "sounds": [
       {
         "name": "winterheart:ambient/blizzard_wind_indoor",
-        "stream": true
+        "stream": false
       }
     ]
   },

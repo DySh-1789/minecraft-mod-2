@@ -46,4 +46,32 @@ class BlizzardStateMachineTest {
         assertEquals(BlizzardPhase.CALM_SNOW, machine.getPhase());
         assertTrue(machine.getIntensity() < 0.1f);
     }
+
+    @Test
+    void hornCalmTransitionsWithoutDoubleCalmDuration() {
+        BlizzardStateMachine machine = new BlizzardStateMachine();
+        Random rng = new Random(99L);
+        machine.calmByHorn(300);
+        assertEquals(BlizzardPhase.CALM_SNOW, machine.getPhase());
+
+        for (int i = 0; i < 300; i++) {
+            machine.tick(true, 1000, 2000, 500, 1000, rng);
+        }
+        assertEquals(0, machine.getHornCalmTicks());
+        assertEquals(BlizzardPhase.SNOWFALL, machine.getPhase());
+    }
+
+    @Test
+    void loadStateSanitizesNonFiniteInputs() {
+        BlizzardStateMachine machine = new BlizzardStateMachine();
+        machine.loadState(BlizzardPhase.BLIZZARD, -5, Float.NaN, Float.POSITIVE_INFINITY, -10);
+
+        assertEquals(BlizzardPhase.BLIZZARD, machine.getPhase());
+        assertTrue(machine.getTicksRemaining() >= 1);
+        assertTrue(Float.isFinite(machine.getIntensity()));
+        assertTrue(Float.isFinite(machine.getWindAngleRadians()));
+        assertTrue(Float.isFinite(machine.getWindX()));
+        assertTrue(Float.isFinite(machine.getWindZ()));
+        assertEquals(0, machine.getHornCalmTicks());
+    }
 }

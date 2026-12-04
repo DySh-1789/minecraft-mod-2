@@ -6,6 +6,9 @@ import com.winterheart.registry.WinterheartItems;
 import com.winterheart.registry.WinterheartParticles;
 import com.winterheart.registry.WinterheartSounds;
 import com.winterheart.thermal.ThermalPlayerHandler;
+import com.winterheart.weather.BlizzardManager;
+import com.winterheart.weather.BlizzardPhase;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,7 +18,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -34,6 +36,7 @@ import org.jetbrains.annotations.Nullable;
 public class BlizzardLanternerEntity extends PathfinderMob {
     private boolean gifted = false;
     private int vanishTicks = 0;
+    private int calmTicks = 0;
 
     public BlizzardLanternerEntity(EntityType<? extends BlizzardLanternerEntity> type, Level level) {
         super(type, level);
@@ -71,9 +74,11 @@ public class BlizzardLanternerEntity extends PathfinderMob {
             return;
         }
 
+        if (!(level() instanceof ServerLevel sl)) return;
+
         if (gifted) {
             vanishTicks--;
-            if (vanishTicks <= 0 && level() instanceof ServerLevel sl) {
+            if (vanishTicks <= 0) {
                 sl.sendParticles(WinterheartParticles.FROST_WIND_SNOW,
                         getX(), getY() + 1.0, getZ(), 24, 0.4, 0.6, 0.4, 0.06);
                 discard();
@@ -81,19 +86,30 @@ public class BlizzardLanternerEntity extends PathfinderMob {
             return;
         }
 
-        // Radiate gentle warmth to nearby players during blizzards when unprovoked
-        if (tickCount % 20 == 0 && getTarget() == null && level() instanceof ServerLevel sl) {
-            for (ServerPlayer sp : sl.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(6.5))) {
-                ThermalPlayerHandler.boostCozy(sp, 4.0f);
-                if (getNavigation().isDone() && sp.distanceTo(this) > 4.5 && sp.distanceTo(this) < 16.0) {
+        // Radiate gentle warmth to nearby players (6.5m) & guide toward players in storms (up to 16m)
+        if (tickCount % 20 == 0 && getTarget() == null) {
+            for (ServerPlayer sp : sl.players()) {
+                if (sp.isSpectator()) continue;
+                double dSq = sp.distanceToSqr(this);
+                if (dSq <= 42.25) {
+                    ThermalPlayerHandler.boostCozy(sp, 4.0f);
+                } else if (dSq <= 256.0 && getNavigation().isDone()) {
                     getNavigation().moveTo(sp, 0.9);
                 }
             }
         }
 
-        // Naturally fades away after lingering too long in calm weather
-        if (tickCount > 3600 && getTarget() == null) {
-            discard();
+        // Only naturally fade after lingering in prolonged calm weather (never fades if named or persistent)
+        if (!isPersistenceRequired() && !hasCustomName() && getTarget() == null) {
+            if (BlizzardManager.getMachine(sl).getPhase() == BlizzardPhase.CALM_SNOW) {
+                if (++calmTicks > 1800) {
+                    sl.sendParticles(WinterheartParticles.FROST_WIND_SNOW,
+                            getX(), getY() + 1.0, getZ(), 16, 0.35, 0.5, 0.35, 0.04);
+                    discard();
+                }
+            } else {
+                calmTicks = 0;
+            }
         }
     }
 
@@ -125,12 +141,19 @@ public class BlizzardLanternerEntity extends PathfinderMob {
     }
 
     @Override
-    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof LivingEntity living) {
-            living.knockback(1.1, getX() - living.getX(), getZ() - living.getZ());
-        }
-        return hit;
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Gifted", gifted);
+        tag.putInt("VanishTicks", vanishTicks);
+        tag.putInt("CalmTicks", calmTicks);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        this.gifted = tag.getBoolean("Gifted");
+        this.vanishTicks = Math.max(0, tag.getInt("VanishTicks"));
+        this.calmTicks = Math.max(0, tag.getInt("CalmTicks"));
     }
 
     @Nullable

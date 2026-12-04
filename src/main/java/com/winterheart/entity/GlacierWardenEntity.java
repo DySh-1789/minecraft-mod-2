@@ -1,6 +1,5 @@
 package com.winterheart.entity;
 
-import com.winterheart.registry.WinterheartItems;
 import com.winterheart.registry.WinterheartParticles;
 import com.winterheart.registry.WinterheartSounds;
 import net.minecraft.server.level.ServerLevel;
@@ -10,7 +9,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -20,9 +18,9 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -69,27 +67,33 @@ public class GlacierWardenEntity extends Monster {
 
         double distSq = distanceToSqr(target);
 
-        // 1. Frost Slam AoE when close
+        // 1. Frost Slam AoE when close (<= 4 blocks)
         if (distSq <= 16.0 && slamCooldown <= 0) {
             slamCooldown = 100;
             playSound(WinterheartSounds.ENTITY_GLACIER_WARDEN_SLAM, 1.1F, 0.85F);
             sl.sendParticles(WinterheartParticles.FROST_WIND_SNOW,
                     getX(), getY() + 0.3, getZ(), 30, 1.8, 0.3, 1.8, 0.12);
             for (LivingEntity hit : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(4.0))) {
-                if (hit == this || hit instanceof GlacierWardenEntity) continue;
-                hit.hurt(damageSources().mobAttack(this), 6.0F);
-                hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
-                hit.knockback(0.9, getX() - hit.getX(), getZ() - hit.getZ());
+                if (hit == this || hit instanceof GlacierWardenEntity || !hit.isAttackable()) continue;
+                if (hit instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
+                if (!(hit instanceof Player) && hit != target && !(hit instanceof Enemy)) continue;
+                if (!hasLineOfSight(hit)) continue;
+                if (hit.hurt(damageSources().mobAttack(this), 6.0F)) {
+                    hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 70, 1));
+                    hit.knockback(0.9, getX() - hit.getX(), getZ() - hit.getZ());
+                }
             }
         }
 
-        // 2. 3-Shard Rime Volley at mid-range
-        if (distSq > 25.0 && distSq <= 324.0 && volleyCooldown <= 0 && hasLineOfSight(target)) {
+        // 2. 3-Shard Rime Volley (> 4 blocks, closes deadzone) with gravity arc compensation
+        if (distSq > 16.0 && distSq <= 324.0 && volleyCooldown <= 0 && hasLineOfSight(target)) {
             volleyCooldown = 80;
             playSound(WinterheartSounds.ENTITY_GLACIER_WARDEN_AMBIENT, 1.0F, 1.2F);
+            double horizDist = Math.sqrt((target.getX() - getX()) * (target.getX() - getX())
+                    + (target.getZ() - getZ()) * (target.getZ() - getZ()));
             Vec3 aim = new Vec3(
                     target.getX() - getX(),
-                    target.getEyeY() - getEyeY(),
+                    (target.getEyeY() - getEyeY()) + horizDist * 0.025,
                     target.getZ() - getZ()
             ).normalize();
 
@@ -97,17 +101,10 @@ public class GlacierWardenEntity extends Monster {
                 RimeShardProjectile shard = new RimeShardProjectile(level(), this);
                 shard.setPos(getX(), getEyeY() - 0.2, getZ());
                 Vec3 spread = aim.yRot(i * 0.16F);
-                shard.shoot(spread.x, spread.y + 0.05, spread.z, 1.15F, 2.0F);
+                shard.shoot(spread.x, spread.y, spread.z, 1.15F, 2.0F);
                 level().addFreshEntity(shard);
             }
         }
-    }
-
-    @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
-        super.dropCustomDeathLoot(level, source, recentlyHit);
-        spawnAtLocation(new ItemStack(WinterheartItems.GLACIER_CORE, 1));
-        spawnAtLocation(new ItemStack(WinterheartItems.ANCIENT_RIME_SHARD, 2 + random.nextInt(3)));
     }
 
     @Nullable
@@ -126,10 +123,5 @@ public class GlacierWardenEntity extends Monster {
     @Override
     protected SoundEvent getDeathSound() {
         return WinterheartSounds.ENTITY_GLACIER_WARDEN_DEATH;
-    }
-
-    @Override
-    public boolean removeWhenFarAway(double distanceToClosestPlayer) {
-        return false;
     }
 }

@@ -48,22 +48,22 @@ public class GlacierWardenModel extends HierarchicalModel<GlacierWardenEntity> {
                 PartPose.offset(0.0F, 0.0F, 0.0F));
 
         root.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(40, 18).addBox(0.0F, -2.0F, -3.5F, 6.0F, 20.0F, 7.0F),
+                CubeListBuilder.create().texOffs(0, 46).addBox(0.0F, -2.0F, -3.5F, 6.0F, 20.0F, 7.0F),
                 PartPose.offset(9.5F, -7.0F, 0.0F));
 
         root.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(40, 18).addBox(-6.0F, -2.0F, -3.5F, 6.0F, 20.0F, 7.0F),
+                CubeListBuilder.create().texOffs(26, 46).addBox(-6.0F, -2.0F, -3.5F, 6.0F, 20.0F, 7.0F),
                 PartPose.offset(-9.5F, -7.0F, 0.0F));
 
         root.addOrReplaceChild("left_leg",
-                CubeListBuilder.create().texOffs(0, 46).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 16.0F, 7.0F),
+                CubeListBuilder.create().texOffs(0, 74).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 16.0F, 7.0F),
                 PartPose.offset(4.5F, 8.0F, 0.0F));
 
         root.addOrReplaceChild("right_leg",
-                CubeListBuilder.create().texOffs(0, 46).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 16.0F, 7.0F),
+                CubeListBuilder.create().texOffs(28, 74).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 16.0F, 7.0F),
                 PartPose.offset(-4.5F, 8.0F, 0.0F));
 
-        return LayerDefinition.create(mesh, 64, 64);
+        return LayerDefinition.create(mesh, 64, 128);
     }
 
     @Override
@@ -78,9 +78,10 @@ public class GlacierWardenModel extends HierarchicalModel<GlacierWardenEntity> {
         this.head.xRot = headPitch * ((float) Math.PI / 180.0F) * 0.5F;
 
         float stride = Mth.cos(limbSwing * 0.5F) * 0.9F * limbSwingAmount;
+        float swing = Mth.sin(this.attackTime * Mth.PI);
         this.leftLeg.xRot = stride;
         this.rightLeg.xRot = -stride;
-        this.leftArm.xRot = -stride * 0.85F - this.attackTime * 1.4F;
-        this.rightArm.xRot = stride * 0.85F - this.attackTime * 1.4F;
+        this.leftArm.xRot = -stride * 0.85F - swing * 1.4F;
+        this.rightArm.xRot = stride * 0.85F - swing * 1.4F;
     }
 }

@@ -1,61 +1,80 @@
 package com.winterheart.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.winterheart.config.WinterheartConfig;
 import com.winterheart.world.biome.WarmBiomeRemapper;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Set;
 
-@Mixin(MultiNoiseBiomeSource.class)
+@Mixin(value = MultiNoiseBiomeSource.class, priority = 900)
 public abstract class MultiNoiseBiomeSourceMixin {
     @Unique
-    private volatile Map<String, Holder<Biome>> winterheart$biomeCache;
+    private volatile IdentityHashMap<Holder<Biome>, Holder<Biome>> winterheart$remapCache;
+    @Unique
+    private int winterheart$buildAttempts = 0;
 
-    @Inject(method = "getNoiseBiome(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;",
-            at = @At("RETURN"), cancellable = true)
-    private void winterheart$remapWarmBiomes(int x, int y, int z, Climate.Sampler sampler,
-                                             CallbackInfoReturnable<Holder<Biome>> cir) {
-        if (!WinterheartConfig.get().replaceWarmBiomes) return;
-
-        Holder<Biome> original = cir.getReturnValue();
-        if (original == null) return;
-
-        ResourceLocation origKey = original.unwrapKey().map(k -> k.location()).orElse(null);
-        if (origKey == null) return;
-
-        String origId = origKey.toString();
-        if (!WarmBiomeRemapper.isWarmBiomeId(origId)) return;
-
-        Map<String, Holder<Biome>> cache = winterheart$getOrBuildCache();
-        String targetId = WarmBiomeRemapper.remapId(origId);
-        Holder<Biome> replacement = cache.get(targetId);
-        if (replacement != null) {
-            cir.setReturnValue(replacement);
+    @WrapMethod(method = "getNoiseBiome(IIILnet/minecraft/world/level/biome/Climate$Sampler;)Lnet/minecraft/core/Holder;")
+    private Holder<Biome> winterheart$wrapGetNoiseBiome(int x, int y, int z, Climate.Sampler sampler,
+                                                        Operation<Holder<Biome>> original) {
+        Holder<Biome> result = original.call(x, y, z, sampler);
+        if (!WinterheartConfig.get().replaceWarmBiomes || result == null) {
+            return result;
         }
+        IdentityHashMap<Holder<Biome>, Holder<Biome>> remap = winterheart$getOrBuildCache();
+        if (remap.isEmpty()) {
+            return result;
+        }
+        Holder<Biome> mapped = remap.get(result);
+        return mapped != null ? mapped : result;
     }
 
     @Unique
-    private Map<String, Holder<Biome>> winterheart$getOrBuildCache() {
-        Map<String, Holder<Biome>> local = winterheart$biomeCache;
-        if (local != null) return local;
-
-        Map<String, Holder<Biome>> built = new ConcurrentHashMap<>();
-        BiomeSource self = (BiomeSource) (Object) this;
-        for (Holder<Biome> holder : self.possibleBiomes()) {
-            holder.unwrapKey().ifPresent(k -> built.put(k.location().toString(), holder));
+    private IdentityHashMap<Holder<Biome>, Holder<Biome>> winterheart$getOrBuildCache() {
+        IdentityHashMap<Holder<Biome>, Holder<Biome>> local = winterheart$remapCache;
+        if (local != null) {
+            return local;
         }
-        winterheart$biomeCache = built;
-        return built;
+
+        synchronized (this) {
+            if (winterheart$remapCache != null) {
+                return winterheart$remapCache;
+            }
+
+            BiomeSource self = (BiomeSource) (Object) this;
+            Set<Holder<Biome>> possible = self.possibleBiomes();
+            int currentSize = possible.size();
+
+            Map<String, Holder<Biome>> byId = new HashMap<>(currentSize * 2);
+            for (Holder<Biome> holder : possible) {
+                holder.unwrapKey().ifPresent(k -> byId.put(k.location().toString(), holder));
+            }
+
+            IdentityHashMap<Holder<Biome>, Holder<Biome>> built = new IdentityHashMap<>();
+            for (Map.Entry<String, String> entry : WarmBiomeRemapper.getAllMappings().entrySet()) {
+                Holder<Biome> from = byId.get(entry.getKey());
+                Holder<Biome> to = byId.get(entry.getValue());
+                if (from != null && to != null && from != to) {
+                    built.put(from, to);
+                }
+            }
+
+            boolean isOverworld = byId.containsKey("minecraft:plains");
+            boolean ready = !isOverworld || byId.containsKey("winterheart:frostwood_forest") || ++winterheart$buildAttempts >= 4;
+            if (ready) {
+                winterheart$remapCache = built;
+            }
+            return built;
+        }
     }
 }

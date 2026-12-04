@@ -38,6 +38,13 @@ public class WinterDrinkItem extends Item {
     }
 
     @Override
+    public net.minecraft.sounds.SoundEvent getEatingSound() {
+        return useAnim == UseAnim.DRINK
+                ? net.minecraft.sounds.SoundEvents.GENERIC_DRINK
+                : super.getEatingSound();
+    }
+
+    @Override
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         ItemStack result = super.finishUsingItem(stack, level, entity);
         if (!level.isClientSide() && entity instanceof ServerPlayer sp) {

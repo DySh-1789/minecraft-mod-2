@@ -101,7 +101,7 @@ public class WinterHearthBlock extends BaseEntityBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                             Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (level.getBlockEntity(pos) instanceof WinterHearthBlockEntity hearth) {
-            if (hearth.handleItemInteraction(level, pos, state, player, stack)) {
+            if (hearth.handleItemInteraction(level, pos, state, player, hand, stack)) {
                 return ItemInteractionResult.sidedSuccess(level.isClientSide());
             }
         }

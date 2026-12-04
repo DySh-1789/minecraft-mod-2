@@ -23,7 +23,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
 public final class ThermalPlayerHandler {
-    private static int tickCounter = 0;
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
 
     private ThermalPlayerHandler() {
     }
@@ -47,16 +49,19 @@ public final class ThermalPlayerHandler {
     }
 
     public static void tickServer(MinecraftServer server) {
-        if (++tickCounter % 10 != 0) return;
-        if (!WinterheartConfig.get().thermalComfortEnabled) return;
+        if (server.getTickCount() % 10 != 0) return;
 
+        boolean enabled = WinterheartConfig.get().thermalComfortEnabled;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!(player.level() instanceof ServerLevel level)) continue;
-            if (!level.dimension().equals(Level.OVERWORLD)) continue;
 
-            if (player.isCreative() || player.isSpectator()) {
-                WinterPlayerData data = player.getAttachedOrCreate(WinterPlayerData.ATTACHMENT);
-                sync(player, data.chill(), data.cozy(), true, false);
+            if (!enabled || !level.dimension().equals(Level.OVERWORLD) || player.isCreative() || player.isSpectator()) {
+                WinterPlayerData existing = player.getAttachedOrCreate(WinterPlayerData.ATTACHMENT);
+                if (existing.chill() > 0.0f || existing.cozy() > 0.0f || player.hasEffect(WinterheartEffects.CHILLED)) {
+                    resetThermal(player);
+                } else {
+                    sync(player, 0.0f, 0.0f, !level.dimension().equals(Level.OVERWORLD), false);
+                }
                 continue;
             }
 
@@ -97,8 +102,10 @@ public final class ThermalPlayerHandler {
             if (out.applyCozy()) {
                 player.addEffect(new MobEffectInstance(WinterheartEffects.COZY, 60, out.cozyAmplifier(), true, false, true));
                 player.removeEffect(WinterheartEffects.CHILLED);
-            } else if (out.applyChilled()) {
+            } else if (out.applyChilled() && !player.hasEffect(WinterheartEffects.COZY)) {
                 player.addEffect(new MobEffectInstance(WinterheartEffects.CHILLED, 60, out.chilledAmplifier(), true, false, true));
+            } else if (!out.applyChilled()) {
+                player.removeEffect(WinterheartEffects.CHILLED);
             }
 
             sync(player, out.newChill(), out.newCozy(), !exposed, nearHearth);
@@ -107,7 +114,7 @@ public final class ThermalPlayerHandler {
 
     private static int countWinterAttire(ServerPlayer player) {
         int count = 0;
-        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+        for (EquipmentSlot slot : ARMOR_SLOTS) {
             ItemStack stack = player.getItemBySlot(slot);
             if (!stack.isEmpty() && stack.getItem() instanceof WinterAttireItem) {
                 count++;

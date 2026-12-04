@@ -6,6 +6,7 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 import org.jetbrains.annotations.Nullable;
 
@@ -23,7 +24,7 @@ public class HearthEmberParticle extends TextureSheetParticle {
 
     @Override
     public int getLightColor(float partialTick) {
-        return 240;
+        return LightTexture.FULL_BRIGHT;
     }
 
     @Override

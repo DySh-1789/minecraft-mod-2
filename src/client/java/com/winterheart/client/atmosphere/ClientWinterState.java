@@ -39,6 +39,8 @@ public final class ClientWinterState {
     public static void reset() {
         blizzardPhase = BlizzardPhase.CALM_SNOW;
         blizzardIntensity = 0.15f;
+        windX = 0.7f;
+        windZ = 0.7f;
         chill = 0.0f;
         cozy = 0.0f;
         serverSheltered = false;

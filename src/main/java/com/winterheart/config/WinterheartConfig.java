@@ -13,7 +13,7 @@ import java.nio.file.Path;
 
 public class WinterheartConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static WinterheartConfig instance = new WinterheartConfig();
+    private static volatile WinterheartConfig instance = new WinterheartConfig();
 
     public boolean eternalWinterEnabled = true;
     public boolean replaceWarmBiomes = true;
@@ -46,6 +46,7 @@ public class WinterheartConfig {
         if (maxBlizzardTicks < minBlizzardTicks) maxBlizzardTicks = minBlizzardTicks;
         if (maxBlizzardSnowLayers < 1) maxBlizzardSnowLayers = 1;
         if (maxBlizzardSnowLayers > 7) maxBlizzardSnowLayers = 7;
+        if (!Float.isFinite(windSoundVolume)) windSoundVolume = 0.85f;
         if (windSoundVolume < 0.0f) windSoundVolume = 0.0f;
         if (windSoundVolume > 2.0f) windSoundVolume = 2.0f;
     }

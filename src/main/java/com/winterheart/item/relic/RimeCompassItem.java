@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -37,10 +36,13 @@ public class RimeCompassItem extends Item {
         super(properties);
     }
 
+    @SuppressWarnings("deprecation")
     public static String getMode(ItemStack stack) {
         CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = customData.copyTag();
-        String mode = tag.getString(MODE_KEY);
+        if (customData.isEmpty() || !customData.contains(MODE_KEY)) {
+            return MODE_SHRINE;
+        }
+        String mode = customData.getUnsafe().getString(MODE_KEY);
         return MODE_SPRINGS.equals(mode) ? MODE_SPRINGS : MODE_SHRINE;
     }
 
@@ -52,21 +54,28 @@ public class RimeCompassItem extends Item {
                 String current = getMode(stack);
                 String next = MODE_SHRINE.equals(current) ? MODE_SPRINGS : MODE_SHRINE;
                 CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putString(MODE_KEY, next));
+                stack.remove(DataComponents.LODESTONE_TRACKER);
                 player.displayClientMessage(Component.translatable(
                         MODE_SPRINGS.equals(next) ? "message.winterheart.compass_mode_springs" : "message.winterheart.compass_mode_shrine"), true);
                 sl.playSound(null, player.blockPosition(), SoundEvents.LODESTONE_COMPASS_LOCK, SoundSource.PLAYERS, 0.7F, 1.3F);
                 return InteractionResultHolder.sidedSuccess(stack, false);
             }
 
+            if (!sl.dimension().equals(Level.OVERWORLD)) {
+                player.displayClientMessage(Component.translatable("message.winterheart.compass_not_found"), true);
+                player.getCooldowns().addCooldown(this, 60);
+                return InteractionResultHolder.sidedSuccess(stack, false);
+            }
+
             String mode = getMode(stack);
             BlockPos target = null;
             if (MODE_SPRINGS.equals(mode)) {
-                var found = sl.findClosestBiome3d(WinterheartBiomes::isGeothermalSprings, player.blockPosition(), 3200, 32, 64);
+                var found = sl.findClosestBiome3d(WinterheartBiomes::isGeothermalSprings, player.blockPosition(), 1600, 64, 64);
                 if (found != null) {
                     target = found.getFirst();
                 }
             } else {
-                target = sl.findNearestMapStructure(SHRINE_TAG, player.blockPosition(), 120, false);
+                target = sl.findNearestMapStructure(SHRINE_TAG, player.blockPosition(), 16, false);
             }
 
             if (target != null) {
@@ -76,10 +85,12 @@ public class RimeCompassItem extends Item {
                 player.displayClientMessage(Component.translatable(
                         MODE_SPRINGS.equals(mode) ? "message.winterheart.compass_found_springs" : "message.winterheart.compass_found_shrine",
                         dist), true);
+                player.getCooldowns().addCooldown(this, 40);
             } else {
+                stack.remove(DataComponents.LODESTONE_TRACKER);
                 player.displayClientMessage(Component.translatable("message.winterheart.compass_not_found"), true);
+                player.getCooldowns().addCooldown(this, 80);
             }
-            player.getCooldowns().addCooldown(this, 30);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
     }

@@ -19,7 +19,6 @@ public record WinterPlayerData(float chill, float cozy) {
             builder -> builder
                     .initializer(() -> new WinterPlayerData(0.0f, 0.0f))
                     .persistent(CODEC)
-                    .copyOnDeath()
     );
 
     public static void init() {

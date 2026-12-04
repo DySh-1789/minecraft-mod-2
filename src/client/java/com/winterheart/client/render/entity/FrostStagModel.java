@@ -1,5 +1,7 @@
 package com.winterheart.client.render.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.winterheart.WinterheartMod;
 import com.winterheart.entity.FrostStagEntity;
 import net.minecraft.client.model.HierarchicalModel;
@@ -18,6 +20,8 @@ public class FrostStagModel extends HierarchicalModel<FrostStagEntity> {
 
     private final ModelPart root;
     private final ModelPart head;
+    private final ModelPart leftAntler;
+    private final ModelPart rightAntler;
     private final ModelPart frontLeftLeg;
     private final ModelPart frontRightLeg;
     private final ModelPart backLeftLeg;
@@ -26,6 +30,8 @@ public class FrostStagModel extends HierarchicalModel<FrostStagEntity> {
     public FrostStagModel(ModelPart root) {
         this.root = root;
         this.head = root.getChild("neck").getChild("head");
+        this.leftAntler = this.head.getChild("left_antler");
+        this.rightAntler = this.head.getChild("right_antler");
         this.frontLeftLeg = root.getChild("front_left_leg");
         this.frontRightLeg = root.getChild("front_right_leg");
         this.backLeftLeg = root.getChild("back_left_leg");
@@ -52,16 +58,16 @@ public class FrostStagModel extends HierarchicalModel<FrostStagEntity> {
 
         head.addOrReplaceChild("left_antler",
                 CubeListBuilder.create()
-                        .texOffs(46, 0).addBox(-0.5F, -7.0F, -0.5F, 1.0F, 7.0F, 1.0F)
-                        .texOffs(46, 8).addBox(0.5F, -5.0F, -2.5F, 1.0F, 1.0F, 3.0F)
-                        .texOffs(46, 12).addBox(0.5F, -7.5F, 0.5F, 1.0F, 3.0F, 1.0F),
+                        .texOffs(50, 0).addBox(-0.5F, -7.0F, -0.5F, 1.0F, 7.0F, 1.0F)
+                        .texOffs(50, 8).addBox(0.5F, -5.0F, -2.5F, 1.0F, 1.0F, 3.0F)
+                        .texOffs(50, 12).addBox(0.5F, -7.5F, 0.5F, 1.0F, 3.0F, 1.0F),
                 PartPose.offsetAndRotation(2.0F, -4.5F, 0.0F, -0.15F, 0.0F, 0.35F));
 
         head.addOrReplaceChild("right_antler",
                 CubeListBuilder.create()
-                        .texOffs(46, 0).addBox(-0.5F, -7.0F, -0.5F, 1.0F, 7.0F, 1.0F)
-                        .texOffs(46, 8).addBox(-1.5F, -5.0F, -2.5F, 1.0F, 1.0F, 3.0F)
-                        .texOffs(46, 12).addBox(-1.5F, -7.5F, 0.5F, 1.0F, 3.0F, 1.0F),
+                        .texOffs(50, 0).addBox(-0.5F, -7.0F, -0.5F, 1.0F, 7.0F, 1.0F)
+                        .texOffs(50, 8).addBox(-1.5F, -5.0F, -2.5F, 1.0F, 1.0F, 3.0F)
+                        .texOffs(50, 12).addBox(-1.5F, -7.5F, 0.5F, 1.0F, 3.0F, 1.0F),
                 PartPose.offsetAndRotation(-2.0F, -4.5F, 0.0F, -0.15F, 0.0F, -0.35F));
 
         CubeListBuilder leg = CubeListBuilder.create().texOffs(0, 38).addBox(-1.5F, 0.0F, -1.5F, 3.0F, 10.0F, 3.0F);
@@ -85,6 +91,9 @@ public class FrostStagModel extends HierarchicalModel<FrostStagEntity> {
     @Override
     public void setupAnim(FrostStagEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
+        this.leftAntler.visible = !this.young;
+        this.rightAntler.visible = !this.young;
+
         this.head.yRot = netHeadYaw * ((float) Math.PI / 180.0F) * 0.55F;
         this.head.xRot = -0.25F + headPitch * ((float) Math.PI / 180.0F) * 0.55F;
 
@@ -93,5 +102,18 @@ public class FrostStagModel extends HierarchicalModel<FrostStagEntity> {
         this.backRightLeg.xRot = stride;
         this.frontRightLeg.xRot = -stride;
         this.backLeftLeg.xRot = -stride;
+    }
+
+    @Override
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
+        if (this.young) {
+            poseStack.pushPose();
+            poseStack.translate(0.0F, 0.675F, 0.0F);
+            poseStack.scale(0.55F, 0.55F, 0.55F);
+            super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, color);
+            poseStack.popPose();
+        } else {
+            super.renderToBuffer(poseStack, buffer, packedLight, packedOverlay, color);
+        }
     }
 }

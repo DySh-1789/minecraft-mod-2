@@ -5,7 +5,7 @@ import com.winterheart.world.biome.WinterheartBiomes;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -13,27 +13,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(BiomeColors.class)
+@Mixin(ClientLevel.class)
 public abstract class ClientBiomeColorMixin {
-    @Inject(method = "getAverageGrassColor", at = @At("RETURN"), cancellable = true)
-    private static void winterheart$frostGrassTint(BlockAndTintGetter getter, BlockPos pos,
-                                                   CallbackInfoReturnable<Integer> cir) {
+    @Inject(method = "calculateBlockTint", at = @At("RETURN"), cancellable = true)
+    private void winterheart$frostBlockTint(BlockPos pos, ColorResolver colorResolver,
+                                            CallbackInfoReturnable<Integer> cir) {
         if (!WinterheartConfig.get().eternalWinterEnabled) return;
-        if (getter instanceof ClientLevel cl && cl.dimension().equals(Level.OVERWORLD)) {
-            if (!WinterheartBiomes.isGeothermalSprings(cl.getBiome(pos))) {
-                cir.setReturnValue(winterheart$blendFrost(cir.getReturnValue(), 0x8EB8BC, 0.45f));
-            }
-        }
-    }
+        ClientLevel level = (ClientLevel) (Object) this;
+        if (!level.dimension().equals(Level.OVERWORLD)) return;
 
-    @Inject(method = "getAverageFoliageColor", at = @At("RETURN"), cancellable = true)
-    private static void winterheart$frostFoliageTint(BlockAndTintGetter getter, BlockPos pos,
-                                                     CallbackInfoReturnable<Integer> cir) {
-        if (!WinterheartConfig.get().eternalWinterEnabled) return;
-        if (getter instanceof ClientLevel cl && cl.dimension().equals(Level.OVERWORLD)) {
-            if (!WinterheartBiomes.isGeothermalSprings(cl.getBiome(pos))) {
-                cir.setReturnValue(winterheart$blendFrost(cir.getReturnValue(), 0x7BA9AE, 0.50f));
-            }
+        if (colorResolver != BiomeColors.GRASS_COLOR_RESOLVER
+                && colorResolver != BiomeColors.FOLIAGE_COLOR_RESOLVER) {
+            return;
+        }
+        if (WinterheartBiomes.isGeothermalSprings(level.getBiome(pos))) return;
+
+        if (colorResolver == BiomeColors.GRASS_COLOR_RESOLVER) {
+            cir.setReturnValue(winterheart$blendFrost(cir.getReturnValue(), 0x8EB8BC, 0.45f));
+        } else {
+            cir.setReturnValue(winterheart$blendFrost(cir.getReturnValue(), 0x7BA9AE, 0.50f));
         }
     }
 

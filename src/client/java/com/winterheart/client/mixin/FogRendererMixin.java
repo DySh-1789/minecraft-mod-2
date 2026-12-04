@@ -7,6 +7,8 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FogType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,6 +31,10 @@ public abstract class FogRendererMixin {
                                                          int renderDistanceChunks, float bossColorModifier, CallbackInfo ci) {
         if (!WinterheartConfig.get().eternalWinterEnabled || !level.dimension().equals(Level.OVERWORLD)) return;
         if (camera.getFluidInCamera() != FogType.NONE) return;
+        if (camera.getEntity() instanceof LivingEntity living
+                && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) {
+            return;
+        }
 
         float intensity = ClientWinterState.getBlizzardIntensity();
         float shelter = ClientWinterState.getShelterFactor();
@@ -49,20 +55,30 @@ public abstract class FogRendererMixin {
     @Inject(method = "setupFog", at = @At("RETURN"))
     private static void winterheart$tightenBlizzardFog(Camera camera, FogRenderer.FogMode fogMode,
                                                        float farPlaneDistance, boolean isFoggy, float partialTick, CallbackInfo ci) {
+        if (isFoggy) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) return;
         if (!WinterheartConfig.get().eternalWinterEnabled) return;
         if (camera.getFluidInCamera() != FogType.NONE) return;
-        if (fogMode != FogRenderer.FogMode.FOG_TERRAIN) return;
+        if (camera.getEntity() instanceof LivingEntity living
+                && (living.hasEffect(MobEffects.BLINDNESS) || living.hasEffect(MobEffects.DARKNESS))) {
+            return;
+        }
 
         float intensity = ClientWinterState.getBlizzardIntensity();
         float shelter = ClientWinterState.getShelterFactor();
         float outdoorStorm = Math.max(0.0f, intensity - 0.35f) * (1.0f - shelter * 0.85f);
         if (outdoorStorm <= 0.05f) return;
 
-        float stormStart = Math.max(4.0f, 36.0f - outdoorStorm * 30.0f);
-        float stormEnd = Math.max(22.0f, Math.min(farPlaneDistance, 95.0f - outdoorStorm * 65.0f));
-        RenderSystem.setShaderFogStart(stormStart);
-        RenderSystem.setShaderFogEnd(stormEnd);
+        float stormEnd = Math.min(farPlaneDistance, Math.max(16.0f, 95.0f - outdoorStorm * 65.0f));
+        float stormStart = Math.max(0.0f, Math.min(stormEnd - 4.0f, 36.0f - outdoorStorm * 30.0f));
+
+        if (fogMode == FogRenderer.FogMode.FOG_TERRAIN) {
+            RenderSystem.setShaderFogStart(stormStart);
+            RenderSystem.setShaderFogEnd(stormEnd);
+        } else if (fogMode == FogRenderer.FogMode.FOG_SKY) {
+            RenderSystem.setShaderFogStart(0.0f);
+            RenderSystem.setShaderFogEnd(Math.min(farPlaneDistance, stormEnd * 1.1f));
+        }
     }
 }

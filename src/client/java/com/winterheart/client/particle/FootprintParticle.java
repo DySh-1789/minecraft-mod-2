@@ -9,6 +9,7 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -66,13 +67,18 @@ public class FootprintParticle extends TextureSheetParticle {
         float u1 = this.getU1();
         float v0 = this.getV0();
         float v1 = this.getV1();
-        int light = spiritGlow ? 240 : this.getLightColor(partialTicks);
+        int light = spiritGlow ? LightTexture.FULL_BRIGHT : this.getLightColor(partialTicks);
 
-        // Flat ground-aligned quad rotated by entity walking yaw
+        // Flat ground-aligned double-sided quad rotated by entity walking yaw
         addCorner(buffer, cx - cos + sin, cy, cz - sin - cos, u0, v1, light);
         addCorner(buffer, cx - cos - sin, cy, cz - sin + cos, u0, v0, light);
         addCorner(buffer, cx + cos - sin, cy, cz + sin + cos, u1, v0, light);
         addCorner(buffer, cx + cos + sin, cy, cz + sin - cos, u1, v1, light);
+
+        addCorner(buffer, cx + cos + sin, cy, cz + sin - cos, u1, v1, light);
+        addCorner(buffer, cx + cos - sin, cy, cz + sin + cos, u1, v0, light);
+        addCorner(buffer, cx - cos - sin, cy, cz - sin + cos, u0, v0, light);
+        addCorner(buffer, cx - cos + sin, cy, cz - sin - cos, u0, v1, light);
     }
 
     private void addCorner(VertexConsumer buffer, float x, float y, float z, float u, float v, int light) {

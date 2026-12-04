@@ -176,12 +176,9 @@ class StructureBuilder:
 def build_storyteller_cabin():
     # 7x6x7 cozy log cabin with snowy roof, lit winter_hearth, kettle, chime, chest
     s = StructureBuilder(7, 6, 7)
-    # Stone & frostwood floor
     s.fill(0, 0, 0, 6, 0, 6, "minecraft:cobblestone")
     s.fill(1, 0, 1, 5, 0, 5, "winterheart:frostwood_planks")
-    # Clear interior
     s.fill(1, 1, 1, 5, 3, 5, "minecraft:air")
-    # Log walls & corners
     for y in (1, 2, 3):
         for x, z in [(0, 0), (6, 0), (0, 6), (6, 6)]:
             s.set(x, y, z, "winterheart:frostwood_log", {"axis": "y"})
@@ -192,22 +189,18 @@ def build_storyteller_cabin():
         for z in range(1, 6):
             s.set(0, y, z, "winterheart:frostwood_planks")
             s.set(6, y, z, "winterheart:frostwood_planks")
-    # Doorway & glass windows
     s.set(3, 1, 6, "minecraft:air")
     s.set(3, 2, 6, "minecraft:air")
-    s.set(0, 2, 3, "minecraft:glass_pane")
-    s.set(6, 2, 3, "minecraft:glass_pane")
-    # Roof with snow cap
+    pane_props = {"east": "false", "north": "true", "south": "true", "waterlogged": "false", "west": "false"}
+    s.set(0, 2, 3, "minecraft:glass_pane", pane_props)
+    s.set(6, 2, 3, "minecraft:glass_pane", pane_props)
     s.fill(0, 4, 0, 6, 4, 6, "winterheart:frostwood_planks")
     s.fill(1, 5, 1, 5, 5, 5, "minecraft:snow_block")
-    # Cozy hearth & kettle inside
     s.set(3, 1, 1, "winterheart:winter_hearth", {"facing": "south", "lit": "true"},
           {"BurnTicks": IntTag(36000)})
     s.set(3, 2, 1, "winterheart:hearth_kettle", {"facing": "south", "boiling": "true"})
-    # Lantern & Frost Chime at porch
     s.set(2, 3, 5, "winterheart:frost_chime")
-    s.set(4, 2, 5, "winterheart:carved_winter_lantern", {"hanging": "false", "waterlogged": "false"})
-    # Loot chest
+    s.set(4, 3, 5, "winterheart:carved_winter_lantern", {"hanging": "true", "waterlogged": "false"})
     s.set(1, 1, 1, "minecraft:chest", {"facing": "south"},
           {"LootTable": StrTag("winterheart:chests/storyteller_cabin")})
     s.save("storyteller_cabin.nbt")
@@ -217,57 +210,50 @@ def build_glacier_obelisk():
     # 5x9x5 ancient froststone & packed_ice monument
     s = StructureBuilder(5, 9, 5)
     s.fill(0, 0, 0, 4, 0, 4, "winterheart:froststone_bricks")
+    s.fill(0, 1, 0, 4, 8, 4, "minecraft:air")
     s.fill(1, 1, 1, 3, 1, 3, "winterheart:carved_froststone")
     for y in range(2, 7):
         s.set(2, y, 2, "minecraft:packed_ice" if y % 2 == 0 else "winterheart:carved_froststone")
     s.set(2, 7, 2, "minecraft:blue_ice")
     s.set(2, 8, 2, "winterheart:carved_froststone")
-    # Side pillars
     for px, pz in [(0, 0), (4, 0), (0, 4), (4, 4)]:
         s.set(px, 1, pz, "winterheart:froststone_bricks")
         s.set(px, 2, pz, "minecraft:packed_ice")
-    # Hidden cache chest & Rime Sprite guardian
     s.set(2, 1, 1, "minecraft:chest", {"facing": "north"},
           {"LootTable": StrTag("winterheart:chests/glacier_obelisk")})
-    s.add_entity(2.5, 2.0, 0.5, "winterheart:rime_sprite")
+    s.add_entity(2.5, 1.0, 0.5, "winterheart:rime_sprite")
     s.save("glacier_obelisk.nbt")
 
 
 def build_winterheart_shrine():
     # 9x7x9 ancient circular sanctuary with unlit central hearth on carved_froststone, chest & Glacier Warden
     s = StructureBuilder(9, 7, 9)
-    # Stone floor platform
     for x in range(9):
         for z in range(9):
             dist = abs(x - 4) + abs(z - 4)
             if dist <= 6:
                 s.set(x, 0, z, "minecraft:blue_ice" if dist <= 1 else "winterheart:froststone_bricks")
     s.fill(1, 1, 1, 7, 5, 7, "minecraft:air")
-    # 4 corner colonnades
     for px, pz in [(1, 1), (7, 1), (1, 7), (7, 7)]:
         for y in range(1, 5):
             s.set(px, y, pz, "winterheart:carved_froststone" if y in (1, 4) else "winterheart:froststone_bricks")
         s.set(px, 5, pz, "minecraft:packed_ice")
-    # Arch beams
     for x in range(2, 7):
         s.set(x, 5, 1, "winterheart:froststone_bricks")
         s.set(x, 5, 7, "winterheart:froststone_bricks")
     for z in range(2, 7):
         s.set(1, 5, z, "winterheart:froststone_bricks")
         s.set(7, 5, z, "winterheart:froststone_bricks")
-    # Central pedestal + unlit Winter Hearth (lighting it grants Heart of Winter advancement!)
     s.set(4, 1, 4, "winterheart:carved_froststone")
     s.set(4, 2, 4, "winterheart:winter_hearth", {"facing": "south", "lit": "false"})
-    # Relic chest behind pedestal
     s.set(4, 1, 2, "minecraft:chest", {"facing": "south"},
           {"LootTable": StrTag("winterheart:chests/winterheart_shrine")})
-    # Ancient Glacier Warden guardian
     s.add_entity(4.5, 1.0, 6.0, "winterheart:glacier_warden")
     s.save("winterheart_shrine.nbt")
 
 
 def build_wayfarer_shrine():
-    # 5x5x5 small roadside rest shelter
+    # 5x5x5 small roadside rest shelter (top-half slabs support roof snow layers cleanly)
     s = StructureBuilder(5, 5, 5)
     s.fill(0, 0, 0, 4, 0, 4, "minecraft:cobblestone")
     s.fill(1, 0, 1, 3, 0, 3, "winterheart:frostwood_planks")
@@ -275,7 +261,7 @@ def build_wayfarer_shrine():
     for px, pz in [(0, 0), (4, 0), (0, 4), (4, 4)]:
         s.set(px, 1, pz, "winterheart:frostwood_fence")
         s.set(px, 2, pz, "winterheart:frostwood_fence")
-    s.fill(0, 3, 0, 4, 3, 4, "winterheart:frostwood_slab", {"type": "bottom", "waterlogged": "false"})
+    s.fill(0, 3, 0, 4, 3, 4, "winterheart:frostwood_slab", {"type": "top", "waterlogged": "false"})
     s.fill(1, 4, 1, 3, 4, 3, "minecraft:snow")
     s.set(2, 2, 2, "winterheart:carved_winter_lantern", {"hanging": "true", "waterlogged": "false"})
     s.set(2, 1, 1, "minecraft:chest", {"facing": "south"},
@@ -304,13 +290,11 @@ def build_village_templates():
     s.fill(0, 4, 0, 6, 4, 6, "winterheart:frostwood_planks")
     s.fill(1, 5, 1, 5, 5, 5, "minecraft:snow_block")
 
-    # Offering Table (POI!) + Lit Hearth + Kettle + Lantern
     s.set(2, 1, 2, "winterheart:offering_table", {"facing": "south", "has_offering": "false"})
     s.set(4, 1, 1, "winterheart:winter_hearth", {"facing": "south", "lit": "true"}, {"BurnTicks": IntTag(48000)})
     s.set(4, 2, 1, "winterheart:hearth_kettle", {"facing": "south", "boiling": "true"})
-    s.set(2, 2, 5, "winterheart:carved_winter_lantern", {"hanging": "false", "waterlogged": "false"})
+    s.set(2, 3, 5, "winterheart:carved_winter_lantern", {"hanging": "true", "waterlogged": "false"})
 
-    # Jigsaw connectors matching vanilla snowy village houses
     s.set(3, 1, 6, "minecraft:jigsaw", {"orientation": "south_up"}, {
         "id": StrTag("minecraft:jigsaw"),
         "name": StrTag("minecraft:building_entrance"),
@@ -341,8 +325,8 @@ def build_village_templates():
     })
     p.set(1, 1, 1, "winterheart:frostwood_fence")
     p.set(1, 2, 1, "winterheart:frostwood_fence")
-    p.set(1, 3, 1, "winterheart:frostwood_fence")
-    p.set(1, 3, 2, "winterheart:frostwood_fence")
+    p.set(1, 3, 1, "winterheart:frostwood_fence", {"east": "false", "north": "false", "south": "true", "waterlogged": "false", "west": "false"})
+    p.set(1, 3, 2, "winterheart:frostwood_fence", {"east": "false", "north": "true", "south": "false", "waterlogged": "false", "west": "false"})
     p.set(1, 2, 2, "winterheart:carved_winter_lantern", {"hanging": "true", "waterlogged": "false"})
     p.save("village/winter_lantern_post.nbt")
 
@@ -361,10 +345,15 @@ def build_village_templates():
     for x in range(1, 4):
         for z in range(1, 4):
             if not (x == 2 and z == 2):
-                t.set(x, 3, z, "winterheart:frostwood_leaves", {"distance": "1", "persistent": "true", "waterlogged": "false"})
+                t.set(x, 4, z, "winterheart:frostwood_leaves", {"distance": "1", "persistent": "true", "waterlogged": "false"})
     t.set(2, 6, 2, "winterheart:frostwood_leaves", {"distance": "1", "persistent": "true", "waterlogged": "false"})
+    # Solid fence arm supporting Frost Chime, solid base blocks under Offering Table and Hearth Lantern
+    t.set(1, 3, 2, "winterheart:frostwood_fence", {"east": "true", "north": "false", "south": "false", "waterlogged": "false", "west": "false"})
     t.set(1, 2, 2, "winterheart:frost_chime")
+    t.set(3, 0, 2, "winterheart:froststone_bricks")
     t.set(3, 1, 2, "winterheart:hearth_lantern", {"hanging": "false", "waterlogged": "false"})
+    t.set(2, 0, 1, "winterheart:frostwood_planks")
+    t.set(2, 1, 1, "winterheart:offering_table", {"facing": "north", "has_offering": "false"})
     t.save("village/offering_spruce.nbt")
 
 

@@ -97,12 +97,17 @@ public final class WinterheartVillagers {
             list.add(sellForEmeralds(11, WinterheartItems.ANCIENT_RIME_SHARD, 1, 6, 18));
         });
 
-        // Level 5: Master - Explorer Map to Winterheart Shrine & Hearth Lantern
+        // Level 5: Master - Explorer Map to Winterheart Shrine (bounded radius) & Hearth Lantern
         TradeOfferHelper.registerVillagerOffers(HEARTHKEEPER, 5, list -> {
             list.add((entity, random) -> {
                 if (!(entity.level() instanceof ServerLevel sl)) return null;
-                BlockPos shrinePos = sl.findNearestMapStructure(RimeCompassItem.SHRINE_TAG, entity.blockPosition(), 120, true);
-                if (shrinePos == null) return null;
+                BlockPos shrinePos = sl.dimension().equals(net.minecraft.world.level.Level.OVERWORLD)
+                        ? sl.findNearestMapStructure(RimeCompassItem.SHRINE_TAG, entity.blockPosition(), 16, true)
+                        : null;
+                if (shrinePos == null) {
+                    return new MerchantOffer(new ItemCost(Items.EMERALD, 14),
+                            new ItemStack(WinterheartItems.RIME_COMPASS, 1), 3, 25, 0.2F);
+                }
                 ItemStack map = MapItem.create(sl, shrinePos.getX(), shrinePos.getZ(), (byte) 2, true, true);
                 MapItem.renderBiomePreviewMap(sl, map);
                 MapItemSavedData.addTargetDecoration(map, shrinePos, "+", MapDecorationTypes.BLUE_MARKER);

@@ -27,7 +27,7 @@ public class EternalHearthLanternItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
         if (!(entity instanceof Player player)) return;
-        boolean held = isSelected || player.getOffhandItem() == stack;
+        boolean held = isSelected || (player.getOffhandItem() == stack && !player.getMainHandItem().is(this));
         if (!held) return;
 
         if (level.isClientSide()) {

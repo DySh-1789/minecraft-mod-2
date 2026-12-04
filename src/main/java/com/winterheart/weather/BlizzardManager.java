@@ -1,11 +1,18 @@
 package com.winterheart.weather;
 
 import com.winterheart.config.WinterheartConfig;
+import com.winterheart.entity.BlizzardLanternerEntity;
 import com.winterheart.network.WinterheartNetworking;
+import com.winterheart.registry.WinterheartEntities;
+import com.winterheart.world.biome.WinterheartBiomes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 
+import java.util.List;
 import java.util.Random;
 
 public final class BlizzardManager {
@@ -13,6 +20,10 @@ public final class BlizzardManager {
     private static int syncTicker = 0;
 
     private BlizzardManager() {
+    }
+
+    public static void resetRuntimeState() {
+        syncTicker = 0;
     }
 
     public static BlizzardStateMachine getMachine(ServerLevel level) {
@@ -39,14 +50,55 @@ public final class BlizzardManager {
                 RANDOM
         );
 
-        // Keep Overworld vanilla precipitation/snow active when eternal winter is enabled
-        if (cfg.eternalWinterEnabled && machine.getPhase() != BlizzardPhase.CALM_SNOW && !level.isRaining()) {
-            level.setWeatherParameters(0, 6000, true, false);
+        BlizzardPhase after = machine.getPhase();
+        if (cfg.eternalWinterEnabled) {
+            if (after != BlizzardPhase.CALM_SNOW && (!level.isRaining() || level.isThundering())) {
+                level.setWeatherParameters(0, 6000, true, false);
+            } else if (after == BlizzardPhase.CALM_SNOW && (before != BlizzardPhase.CALM_SNOW || level.isRaining() || level.isThundering())) {
+                level.setWeatherParameters(Math.max(200, cfg.minCalmTicks), 0, false, false);
+            }
         }
 
-        if (before != machine.getPhase() || (++syncTicker % 40 == 0)) {
-            data.setDirty();
+        // Persist countdown/intensity/wind cleanly without extra disk I/O until chunk save
+        data.setDirty();
+
+        if (before != after || (++syncTicker % 40 == 0)) {
             syncToAll(level, machine);
+        }
+
+        // Rare atmospheric Blizzard Lanterner spawn during active blizzards (independent of chunk count)
+        if (cfg.blizzardsEnabled && after == BlizzardPhase.BLIZZARD && level.getGameTime() % 200 == 0) {
+            trySpawnLanterner(level);
+        }
+    }
+
+    private static void trySpawnLanterner(ServerLevel level) {
+        List<ServerPlayer> players = level.players();
+        if (players.isEmpty()) return;
+
+        RandomSource random = level.random;
+        if (random.nextFloat() > 0.22f) return;
+
+        ServerPlayer target = players.get(random.nextInt(players.size()));
+        if (target.isSpectator()) return;
+        if (!level.canSeeSky(target.blockPosition().above())) return;
+        if (WinterheartBiomes.isExempt(level.getBiome(target.blockPosition()).value())) return;
+        if (!level.getEntitiesOfClass(BlizzardLanternerEntity.class, target.getBoundingBox().inflate(52.0)).isEmpty()) return;
+
+        int ox = target.getBlockX() + random.nextInt(25) - 12;
+        int oz = target.getBlockZ() + random.nextInt(25) - 12;
+        if (Math.abs(ox - target.getBlockX()) <= 6 && Math.abs(oz - target.getBlockZ()) <= 6) return;
+
+        BlockPos spawnPos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(ox, 0, oz));
+        if (!level.isLoaded(spawnPos)) return;
+        if (WinterheartBiomes.isExempt(level.getBiome(spawnPos).value())) return;
+        if (!level.getFluidState(spawnPos).isEmpty()) return;
+        if (!level.getBlockState(spawnPos.below()).isSolid()) return;
+
+        BlizzardLanternerEntity lanterner = WinterheartEntities.BLIZZARD_LANTERNER.create(level);
+        if (lanterner != null) {
+            lanterner.moveTo(spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, random.nextFloat() * 360.0F, 0.0F);
+            level.addFreshEntity(lanterner);
         }
     }
 

@@ -52,8 +52,12 @@ class AssetAndLocalizationIntegrityTest {
             JsonArray arr = evt.getAsJsonArray("sounds");
             assertFalse(arr.isEmpty(), "No sound files for " + entry.getKey());
             for (JsonElement elem : arr) {
-                String name = elem.getAsJsonObject().get("name").getAsString();
+                JsonObject sndObj = elem.getAsJsonObject();
+                String name = sndObj.get("name").getAsString();
                 assertTrue(name.startsWith("winterheart:"));
+                if (entry.getKey().startsWith("ambient.blizzard_wind_")) {
+                    assertFalse(sndObj.get("stream").getAsBoolean(), "Looping wind sound must use stream=false: " + entry.getKey());
+                }
                 String rel = name.substring("winterheart:".length());
                 Path ogg = ASSETS.resolve("sounds").resolve(rel + ".ogg");
                 assertTrue(Files.exists(ogg), "Missing OGG file: " + ogg);
@@ -88,6 +92,40 @@ class AssetAndLocalizationIntegrityTest {
                 }
             }
         }
+    }
+
+    @Test
+    void entityTexturesHaveExpectedDimensions() throws IOException {
+        var wardenImg = javax.imageio.ImageIO.read(ASSETS.resolve("textures/entity/glacier_warden.png").toFile());
+        assertNotNull(wardenImg);
+        assertEquals(64, wardenImg.getWidth());
+        assertEquals(128, wardenImg.getHeight());
+
+        var stagImg = javax.imageio.ImageIO.read(ASSETS.resolve("textures/entity/frost_stag.png").toFile());
+        assertNotNull(stagImg);
+        assertEquals(64, stagImg.getWidth());
+        assertEquals(64, stagImg.getHeight());
+    }
+
+    @Test
+    void updatedLootTablesUseValid1211Schemas() throws IOException {
+        for (String ent : List.of("rime_sprite", "glacier_warden")) {
+            String raw = Files.readString(DATA.resolve("loot_table/entities/" + ent + ".json"), StandardCharsets.UTF_8);
+            JsonObject loot = JsonParser.parseString(raw).getAsJsonObject();
+            assertFalse(loot.getAsJsonArray("pools").isEmpty(), "Expected non-empty entity loot pool for " + ent);
+            assertTrue(raw.contains("minecraft:killed_by_player"), "Expected killed_by_player in " + ent);
+            assertTrue(raw.contains("minecraft:enchanted_count_increase"), "Expected enchanted_count_increase in " + ent);
+            assertTrue(raw.contains("minecraft:looting"), "Expected minecraft:looting in " + ent);
+        }
+
+        String leavesRaw = Files.readString(DATA.resolve("loot_table/blocks/frostwood_leaves.json"), StandardCharsets.UTF_8);
+        assertTrue(leavesRaw.contains("minecraft:table_bonus"));
+        assertTrue(leavesRaw.contains("minecraft:stick"));
+
+        String bushRaw = Files.readString(DATA.resolve("loot_table/blocks/lantern_berry_bush.json"), StandardCharsets.UTF_8);
+        assertTrue(bushRaw.contains("\"age\": \"2\""));
+        assertTrue(bushRaw.contains("\"age\": \"3\""));
+        assertTrue(bushRaw.contains("minecraft:explosion_decay"));
     }
 
     @Test

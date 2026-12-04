@@ -6,16 +6,30 @@ import com.winterheart.entity.FrostStagEntity;
 import com.winterheart.entity.GlacierWardenEntity;
 import com.winterheart.entity.RimeShardProjectile;
 import com.winterheart.entity.RimeSpriteEntity;
+import com.winterheart.mixin.SpawnPlacementsAccessor;
+import com.winterheart.world.HearthTracker;
+import com.winterheart.world.biome.WinterheartBiomes;
 import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class WinterheartEntities {
     private WinterheartEntities() {
@@ -28,7 +42,7 @@ public final class WinterheartEntities {
                     .build());
 
     public static final EntityType<BlizzardLanternerEntity> BLIZZARD_LANTERNER = register("blizzard_lanterner",
-            EntityType.Builder.of(BlizzardLanternerEntity::new, MobCategory.CREATURE)
+            EntityType.Builder.of(BlizzardLanternerEntity::new, MobCategory.AMBIENT)
                     .sized(0.7F, 1.95F)
                     .clientTrackingRange(10)
                     .build());
@@ -62,10 +76,9 @@ public final class WinterheartEntities {
         FabricDefaultAttributeRegistry.register(RIME_SPRITE, RimeSpriteEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(GLACIER_WARDEN, GlacierWardenEntity.createAttributes());
 
-        // Biome spawns for Frost Stag & Rime Sprite (Blizzard Lanterner spawns dynamically in blizzards)
         BiomeModifications.addSpawn(
                 BiomeSelectors.includeByKey(
-                        com.winterheart.world.biome.WinterheartBiomes.FROSTWOOD_FOREST,
+                        WinterheartBiomes.FROSTWOOD_FOREST,
                         Biomes.SNOWY_TAIGA),
                 MobCategory.CREATURE,
                 FROST_STAG,
@@ -74,32 +87,47 @@ public final class WinterheartEntities {
 
         BiomeModifications.addSpawn(
                 BiomeSelectors.includeByKey(
-                        com.winterheart.world.biome.WinterheartBiomes.FROST_DUNES,
+                        WinterheartBiomes.FROST_DUNES,
                         Biomes.ICE_SPIKES),
                 MobCategory.MONSTER,
                 RIME_SPRITE,
-                18, 1, 3
+                16, 1, 2
         );
 
-        com.winterheart.mixin.SpawnPlacementsAccessor.winterheart$register(
+        SpawnPlacementsAccessor.winterheart$register(
                 FROST_STAG,
-                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                WinterheartEntities::checkAnimalOrSnowSpawn
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WinterheartEntities::checkFrostStagSpawn
         );
-        com.winterheart.mixin.SpawnPlacementsAccessor.winterheart$register(
+
+        SpawnPlacementsAccessor.winterheart$register(
                 RIME_SPRITE,
-                net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, spawnType, pos, random) -> true
+                SpawnPlacementTypes.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                WinterheartEntities::checkRimeSpriteSpawn
         );
     }
 
-    public static boolean checkAnimalOrSnowSpawn(EntityType<? extends Animal> type,
-                                                 net.minecraft.world.level.ServerLevelAccessor level,
-                                                 net.minecraft.world.entity.MobSpawnType spawnType,
-                                                 net.minecraft.core.BlockPos pos,
-                                                 net.minecraft.util.RandomSource random) {
-        return level.getRawBrightness(pos, 0) > 6;
+    public static boolean checkFrostStagSpawn(EntityType<? extends Animal> type,
+                                              ServerLevelAccessor level,
+                                              MobSpawnType spawnType,
+                                              BlockPos pos,
+                                              RandomSource random) {
+        BlockState below = level.getBlockState(pos.below());
+        boolean validGround = below.is(BlockTags.ANIMALS_SPAWNABLE_ON)
+                || below.is(Blocks.SNOW_BLOCK)
+                || below.is(Blocks.GRASS_BLOCK);
+        return validGround && level.getRawBrightness(pos, 0) > 8;
+    }
+
+    public static boolean checkRimeSpriteSpawn(EntityType<RimeSpriteEntity> type,
+                                               ServerLevelAccessor level,
+                                               MobSpawnType spawnType,
+                                               BlockPos pos,
+                                               RandomSource random) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (HearthTracker.isProtectedFromSnowdrift(level, pos)) return false;
+        return Monster.isDarkEnoughToSpawn(level, pos, random);
     }
 }

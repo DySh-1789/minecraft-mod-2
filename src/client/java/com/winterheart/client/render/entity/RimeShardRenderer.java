@@ -5,6 +5,7 @@ import com.mojang.math.Axis;
 import com.winterheart.WinterheartMod;
 import com.winterheart.entity.RimeShardProjectile;
 import com.winterheart.registry.WinterheartItems;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -34,8 +35,8 @@ public class RimeShardRenderer extends EntityRenderer<RimeShardProjectile> {
         poseStack.scale(0.85F, 0.85F, 0.85F);
         this.itemRenderer.renderStatic(
                 shardStack,
-                ItemDisplayContext.GROUND,
-                240,
+                ItemDisplayContext.FIXED,
+                LightTexture.FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY,
                 poseStack,
                 buffer,

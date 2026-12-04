@@ -40,8 +40,19 @@ public class OfferingTableBlockEntity extends BlockEntity {
         super(WinterheartBlockEntities.OFFERING_TABLE, pos, state);
     }
 
+    public void dropOfferingIfActive(Level level, BlockPos pos) {
+        if (hasOffering && !level.isClientSide()) {
+            net.minecraft.world.Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
+                    new ItemStack(WinterheartItems.WARMTH_BUNDLE));
+            hasOffering = false;
+            offererUuid = null;
+        }
+    }
+
     public boolean placeOffering(Level level, BlockPos pos, BlockState state, Player player, ItemStack stack) {
-        if (!stack.is(WinterheartItems.WARMTH_BUNDLE) || hasOffering) {
+        if (!stack.is(WinterheartItems.WARMTH_BUNDLE)
+                || state.getValue(OfferingTableBlock.HAS_OFFERING)
+                || hasOffering) {
             return false;
         }
         if (!level.isClientSide()) {
@@ -71,7 +82,6 @@ public class OfferingTableBlockEntity extends BlockEntity {
             return;
         }
 
-        // Complete the Offering Tradition if a Hearthkeeper or villager is nearby (or grant baseline blessing)
         List<Villager> nearbyVillagers = serverLevel.getEntitiesOfClass(Villager.class, new AABB(pos).inflate(18.0));
         boolean hasHearthkeeper = nearbyVillagers.stream()
                 .anyMatch(v -> v.getVillagerData().getProfession() == WinterheartVillagers.HEARTHKEEPER);
@@ -93,7 +103,9 @@ public class OfferingTableBlockEntity extends BlockEntity {
             v.addEffect(new MobEffectInstance(WinterheartEffects.COZY, 2400, 0, false, true));
         }
 
-        if (be.offererUuid != null && serverLevel.getServer().getPlayerList().getPlayer(be.offererUuid) instanceof ServerPlayer sp) {
+        if (be.offererUuid != null
+                && serverLevel.getServer().getPlayerList().getPlayer(be.offererUuid) instanceof ServerPlayer sp
+                && sp.level() == serverLevel) {
             sp.addEffect(new MobEffectInstance(WinterheartEffects.COZY, 3600, 0, false, true));
             ThermalPlayerHandler.boostCozy(sp, 40.0f);
             WinterheartAdvancements.award(sp, "tradition_of_giving");

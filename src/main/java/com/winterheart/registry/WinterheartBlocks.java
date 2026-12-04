@@ -151,6 +151,15 @@ public final class WinterheartBlocks {
     }
 
     public static void init() {
-        // Static initialization triggers registration
+        net.fabricmc.fabric.api.registry.StrippableBlockRegistry.register(FROSTWOOD_LOG, STRIPPED_FROSTWOOD_LOG);
+        net.fabricmc.fabric.api.registry.FlammableBlockRegistry flammable =
+                net.fabricmc.fabric.api.registry.FlammableBlockRegistry.getDefaultInstance();
+        flammable.add(FROSTWOOD_LOG, 5, 5);
+        flammable.add(STRIPPED_FROSTWOOD_LOG, 5, 5);
+        flammable.add(FROSTWOOD_PLANKS, 5, 20);
+        flammable.add(FROSTWOOD_STAIRS, 5, 20);
+        flammable.add(FROSTWOOD_SLAB, 5, 20);
+        flammable.add(FROSTWOOD_FENCE, 5, 20);
+        flammable.add(FROSTWOOD_LEAVES, 30, 60);
     }
 }

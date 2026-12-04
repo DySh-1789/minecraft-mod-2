@@ -4,6 +4,8 @@ import com.winterheart.config.WinterheartConfig;
 import com.winterheart.registry.WinterheartSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -24,8 +26,12 @@ public final class WinterSoundController {
             stopLoops();
             return;
         }
+        if (client.isPaused()) {
+            return;
+        }
 
-        float baseVolume = WinterheartConfig.get().windSoundVolume;
+        float cfgVol = WinterheartConfig.get().windSoundVolume;
+        float baseVolume = Float.isFinite(cfgVol) ? Math.max(0.0f, Math.min(2.0f, cfgVol)) : 0.0f;
         float intensity = ClientWinterState.getBlizzardIntensity();
         if (baseVolume <= 0.01f || intensity < 0.2f) {
             if (outdoorLoop != null) outdoorLoop.setTargetVolume(0.0f);
@@ -34,29 +40,42 @@ public final class WinterSoundController {
         }
 
         float shelter = ClientWinterState.getShelterFactor();
-        float outdoorVol = baseVolume * Math.max(0.0f, intensity - 0.12f) * (1.0f - shelter * 0.88f);
-        float indoorVol = baseVolume * Math.max(0.0f, intensity - 0.25f) * shelter * 0.65f;
+        float outdoorVol = Math.min(1.0f, baseVolume * Math.max(0.0f, intensity - 0.12f) * (1.0f - shelter * 0.88f));
+        float indoorVol = Math.min(1.0f, baseVolume * Math.max(0.0f, intensity - 0.25f) * shelter * 0.65f);
 
-        if (outdoorLoop == null || outdoorLoop.isStopped()) {
-            outdoorLoop = new WindLoopSound(WinterheartSounds.AMBIENT_BLIZZARD_WIND_OUTDOOR, true);
-            client.getSoundManager().play(outdoorLoop);
-        }
-        if (indoorLoop == null || indoorLoop.isStopped()) {
-            indoorLoop = new WindLoopSound(WinterheartSounds.AMBIENT_BLIZZARD_WIND_INDOOR, false);
-            client.getSoundManager().play(indoorLoop);
+        SoundManager soundManager = client.getSoundManager();
+        if (outdoorVol > 0.005f) {
+            if (outdoorLoop == null || outdoorLoop.isStopped() || !soundManager.isActive(outdoorLoop)) {
+                outdoorLoop = new WindLoopSound(WinterheartSounds.AMBIENT_BLIZZARD_WIND_OUTDOOR, true);
+                soundManager.play(outdoorLoop);
+            }
+            outdoorLoop.setTargetVolume(outdoorVol);
+        } else if (outdoorLoop != null) {
+            outdoorLoop.setTargetVolume(0.0f);
         }
 
-        outdoorLoop.setTargetVolume(outdoorVol);
-        indoorLoop.setTargetVolume(indoorVol);
+        if (indoorVol > 0.005f) {
+            if (indoorLoop == null || indoorLoop.isStopped() || !soundManager.isActive(indoorLoop)) {
+                indoorLoop = new WindLoopSound(WinterheartSounds.AMBIENT_BLIZZARD_WIND_INDOOR, false);
+                soundManager.play(indoorLoop);
+            }
+            indoorLoop.setTargetVolume(indoorVol);
+        } else if (indoorLoop != null) {
+            indoorLoop.setTargetVolume(0.0f);
+        }
     }
 
     public static void stopLoops() {
+        Minecraft mc = Minecraft.getInstance();
+        SoundManager soundManager = mc != null ? mc.getSoundManager() : null;
         if (outdoorLoop != null) {
             outdoorLoop.forceStop();
+            if (soundManager != null) soundManager.stop(outdoorLoop);
             outdoorLoop = null;
         }
         if (indoorLoop != null) {
             indoorLoop.forceStop();
+            if (soundManager != null) soundManager.stop(indoorLoop);
             indoorLoop = null;
         }
     }
@@ -73,10 +92,14 @@ public final class WinterSoundController {
             this.volume = 0.01f;
             this.pitch = outdoor ? 1.0f : 0.92f;
             this.relative = true;
+            this.attenuation = SoundInstance.Attenuation.NONE;
+            this.x = 0.0;
+            this.y = 0.0;
+            this.z = 0.0;
         }
 
         public void setTargetVolume(float target) {
-            this.targetVolume = Math.max(0.001f, Math.min(1.5f, target));
+            this.targetVolume = Math.max(0.0f, Math.min(1.0f, target));
         }
 
         public void forceStop() {
@@ -86,14 +109,19 @@ public final class WinterSoundController {
         @Override
         public void tick() {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.level == null) {
+            if (mc.player == null || mc.level == null || !mc.level.dimension().equals(Level.OVERWORLD)) {
                 this.stop();
                 return;
             }
-            this.x = mc.player.getX();
-            this.y = mc.player.getY();
-            this.z = mc.player.getZ();
-            this.volume += (targetVolume - this.volume) * 0.1f;
+            if (mc.isPaused()) {
+                return;
+            }
+            this.volume += (targetVolume - this.volume) * 0.12f;
+            if (targetVolume <= 0.001f && this.volume <= 0.004f) {
+                this.volume = 0.0f;
+                this.stop();
+                return;
+            }
             if (outdoor) {
                 this.pitch = 0.92f + ClientWinterState.getBlizzardIntensity() * 0.18f;
             }

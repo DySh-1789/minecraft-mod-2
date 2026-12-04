@@ -28,7 +28,9 @@ public class BlizzardSavedData extends SavedData {
         BlizzardPhase phase = BlizzardPhase.byOrdinal(tag.getInt("Phase"));
         int ticksRemaining = tag.contains("TicksRemaining") ? tag.getInt("TicksRemaining") : 12000;
         float intensity = tag.contains("Intensity") ? tag.getFloat("Intensity") : phase.getTargetIntensity();
-        float windAngle = tag.getFloat("WindAngle");
+        if (!Float.isFinite(intensity)) intensity = phase.getTargetIntensity();
+        float windAngle = tag.contains("WindAngle") ? tag.getFloat("WindAngle") : 0.65f;
+        if (!Float.isFinite(windAngle)) windAngle = 0.65f;
         int hornCalm = tag.getInt("HornCalmTicks");
         data.machine.loadState(phase, ticksRemaining, intensity, windAngle, hornCalm);
         return data;

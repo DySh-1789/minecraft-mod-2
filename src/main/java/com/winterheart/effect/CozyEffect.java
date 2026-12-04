@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Hearth warmth & comfort effect: gentle passive healing, speed boost, and chill suppression.
+ * Uses entity.tickCount rather than remaining duration so periodic refreshes never freeze or accelerate healing.
  */
 public class CozyEffect extends MobEffect {
     public CozyEffect() {
@@ -15,8 +16,7 @@ public class CozyEffect extends MobEffect {
 
     @Override
     public boolean shouldApplyEffectTickThisTick(int duration, int amplifier) {
-        int interval = Math.max(40, 80 - amplifier * 20);
-        return duration % interval == 0;
+        return true;
     }
 
     @Override
@@ -25,7 +25,8 @@ public class CozyEffect extends MobEffect {
             if (entity.hasEffect(WinterheartEffects.CHILLED)) {
                 entity.removeEffect(WinterheartEffects.CHILLED);
             }
-            if (entity.getHealth() < entity.getMaxHealth() && entity.hurtTime == 0) {
+            int interval = Math.max(40, 80 - amplifier * 20);
+            if (entity.tickCount % interval == 0 && entity.getHealth() < entity.getMaxHealth() && entity.hurtTime == 0) {
                 entity.heal(1.0F);
             }
         }

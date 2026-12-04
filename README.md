@@ -4,13 +4,13 @@
 
 > **Language / Язык:** Полная локализация **Русский (`ru_ru`)** и **English (`en_us`)**.
 >
-> **Скачать готовый `.jar` (v1.0.0 для Minecraft 1.21.1 Fabric):**
-> - ⬇️ **[Прямая загрузка `winterheart-1.0.0.jar`](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.0/releases/winterheart-1.0.0.jar)**
-> - 📦 [Страница файла в ветке `release/v1.0.0`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.0/releases/winterheart-1.0.0.jar) (`SHA-256: 47466e3d400a79dc6611becf4ba72668425096d15a5a2f662cd9e439431d4e94`)
+> **Скачать готовый `.jar` (v1.0.1 для Minecraft 1.21.1 Fabric):**
+> - ⬇️ **[Прямая загрузка `winterheart-1.0.1.jar`](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.1/releases/winterheart-1.0.1.jar)**
+> - 📦 [Страница файла в ветке `release/v1.0.1`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.1/releases/winterheart-1.0.1.jar) (`SHA-256: e8cd41797a36bfc96b74125ee1f0a3a1f155bf2b6f6ef94cfbc750e97c4eeea4`)
 
 ---
 
-## Основные возможности (v1.0.0)
+## Основные возможности (v1.0.1)
 
 ### ❄️ Вечная зима и 3 новых биома
 - Весь Обычный мир живёт в вечной зиме: снег вместо дождя, замерзающая открытая вода (с защитой вокруг горящих очагов), приглушённая морозная палитра листвы и травы.
@@ -44,8 +44,8 @@
 2. Обязательные моды-зависимости:
    - **Fabric API** (`0.116.18+1.21.1` или совместимая для `1.21.1`)
    - **TerraBlender (Fabric)** (`1.21.1-4.1.0.8` или выше для `1.21.1`)
-3. Скачайте [**`winterheart-1.0.0.jar`** (прямая ссылка)](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.0/releases/winterheart-1.0.0.jar) ([страница файла в ветке `release/v1.0.0`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.0/releases/winterheart-1.0.0.jar)) и поместите его в папку `mods/`.
-   - `SHA-256`: `47466e3d400a79dc6611becf4ba72668425096d15a5a2f662cd9e439431d4e94`
+3. Скачайте [**`winterheart-1.0.1.jar`** (прямая ссылка)](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.1/releases/winterheart-1.0.1.jar) ([страница файла в ветке `release/v1.0.1`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.1/releases/winterheart-1.0.1.jar)) и поместите его в папку `mods/`.
+   - `SHA-256`: `e8cd41797a36bfc96b74125ee1f0a3a1f155bf2b6f6ef94cfbc750e97c4eeea4`
 
 ### Команды администрирования
 - `/winterheart blizzard <calm|snowfall|blizzard|status>`
@@ -58,6 +58,6 @@
 ```bash
 ./gradlew test build
 ```
-Готовый мод будет собран в `build/libs/winterheart-1.0.0.jar`.
+Готовый мод будет собран в `build/libs/winterheart-1.0.1.jar`.
 
 Лицензия: **BSD 3-Clause** (см. [LICENSE](LICENSE)).

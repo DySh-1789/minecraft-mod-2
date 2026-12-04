@@ -10,10 +10,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 
-import java.util.Collections;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-
 public final class WinterheartBiomes {
     private WinterheartBiomes() {
     }
@@ -44,33 +40,28 @@ public final class WinterheartBiomes {
             WinterheartMod.id("has_structure/wayfarer_shrine")
     );
 
-    private static final Set<Biome> EXEMPT_INSTANCES = Collections.newSetFromMap(new ConcurrentHashMap<>());
-
     private static ResourceKey<Biome> key(String path) {
         return ResourceKey.create(Registries.BIOME, WinterheartMod.id(path));
     }
 
     public static void rebuildExemptCache(Registry<Biome> biomeRegistry) {
-        EXEMPT_INSTANCES.clear();
         if (biomeRegistry == null) return;
         for (Holder<Biome> holder : biomeRegistry.asHolderIdMap()) {
-            if (holder.is(ETERNAL_WINTER_EXEMPT) || holder.is(GEOTHERMAL_SPRINGS)
+            boolean exempt = holder.is(ETERNAL_WINTER_EXEMPT) || holder.is(GEOTHERMAL_SPRINGS)
                     || holder.is(Biomes.THE_VOID) || holder.is(Biomes.THE_END)
                     || holder.is(Biomes.END_HIGHLANDS) || holder.is(Biomes.END_MIDLANDS)
                     || holder.is(Biomes.SMALL_END_ISLANDS) || holder.is(Biomes.END_BARRENS)
                     || holder.is(Biomes.NETHER_WASTES) || holder.is(Biomes.SOUL_SAND_VALLEY)
                     || holder.is(Biomes.CRIMSON_FOREST) || holder.is(Biomes.WARPED_FOREST)
-                    || holder.is(Biomes.BASALT_DELTAS)) {
-                EXEMPT_INSTANCES.add(holder.value());
-            }
+                    || holder.is(Biomes.BASALT_DELTAS);
+            ((WinterheartBiomeDuck) (Object) holder.value()).winterheart$setExempt(exempt);
         }
     }
 
     public static boolean isExempt(Biome biome) {
         if (biome == null) return true;
-        // Fallback temperature check ensures Nether biomes (baseTemperature 2.0) are never frozen
         if (biome.getBaseTemperature() >= 1.9f) return true;
-        return EXEMPT_INSTANCES.contains(biome);
+        return ((WinterheartBiomeDuck) (Object) biome).winterheart$isExempt();
     }
 
     public static boolean isGeothermalSprings(Holder<Biome> holder) {
