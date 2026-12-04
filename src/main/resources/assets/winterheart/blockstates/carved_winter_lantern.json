@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "winterheart:block/carved_winter_lantern"
+    },
+    "hanging=true": {
+      "model": "winterheart:block/carved_winter_lantern"
+    }
+  }
+}

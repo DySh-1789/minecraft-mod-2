@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "winterheart:block/lantern_berry_bush_stage1"
+  }
+}

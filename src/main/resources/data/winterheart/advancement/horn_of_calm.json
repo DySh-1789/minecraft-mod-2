@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:blizzard_lanterner",
+  "display": {
+    "icon": {
+      "id": "winterheart:horn_of_calm",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.horn_of_calm.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.horn_of_calm.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

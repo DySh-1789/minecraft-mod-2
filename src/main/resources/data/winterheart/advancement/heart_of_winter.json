@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:guide_stag",
+  "display": {
+    "icon": {
+      "id": "winterheart:glacier_core",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.heart_of_winter.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.heart_of_winter.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.winterheart.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientBiomeColorMixin",
+    "FogRendererMixin",
+    "ItemPropertiesAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

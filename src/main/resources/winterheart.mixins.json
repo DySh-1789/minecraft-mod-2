@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "package": "com.winterheart.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "BiomeMixin",
+    "MultiNoiseBiomeSourceMixin",
+    "ServerLevelMixin",
+    "SnowLayerBlockMixin",
+    "SpawnPlacementsAccessor",
+    "StructureTemplatePoolAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

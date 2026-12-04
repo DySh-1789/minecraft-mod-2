@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:root",
+  "display": {
+    "icon": {
+      "id": "winterheart:winter_hearth",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.light_hearth.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.light_hearth.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

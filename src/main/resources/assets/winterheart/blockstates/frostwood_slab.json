@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "winterheart:block/frostwood_slab"
+    },
+    "type=double": {
+      "model": "winterheart:block/frostwood_planks"
+    },
+    "type=top": {
+      "model": "winterheart:block/frostwood_slab_top"
+    }
+  }
+}

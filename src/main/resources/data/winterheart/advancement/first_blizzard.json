@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:snowball",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.first_blizzard.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.first_blizzard.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

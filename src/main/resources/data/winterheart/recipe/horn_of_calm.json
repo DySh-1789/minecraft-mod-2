@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " R ",
+    "RHR",
+    "WCR"
+  ],
+  "key": {
+    "R": {
+      "item": "winterheart:ancient_rime_shard"
+    },
+    "H": {
+      "item": "minecraft:goat_horn"
+    },
+    "W": {
+      "item": "winterheart:frostwood_log"
+    },
+    "C": {
+      "item": "winterheart:glacier_core"
+    }
+  },
+  "result": {
+    "id": "winterheart:horn_of_calm",
+    "count": 1
+  }
+}

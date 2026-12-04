@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "winterheart:frostwood_planks"
+    }
+  },
+  "result": {
+    "id": "winterheart:frostwood_slab",
+    "count": 6
+  }
+}

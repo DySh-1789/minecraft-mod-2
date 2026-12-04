@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "winterheart:frostwood_log"
+    }
+  ],
+  "result": {
+    "id": "winterheart:frostwood_planks",
+    "count": 4
+  }
+}

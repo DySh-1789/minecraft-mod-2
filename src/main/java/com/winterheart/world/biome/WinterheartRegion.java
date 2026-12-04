@@ -1,0 +1,49 @@
+package com.winterheart.world.biome;
+
+import com.mojang.datafixers.util.Pair;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Climate;
+import terrablender.api.Region;
+import terrablender.api.RegionType;
+
+import java.util.function.Consumer;
+
+public class WinterheartRegion extends Region {
+    public WinterheartRegion(ResourceLocation name, int weight) {
+        super(name, RegionType.OVERWORLD, weight);
+    }
+
+    @Override
+    public void addBiomes(Registry<Biome> registry, Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> mapper) {
+        this.addModifiedVanillaOverworldBiomes(mapper, builder -> {
+            // Replace hot biomes with our custom winter biomes & snowy variants
+            builder.replaceBiome(Biomes.DESERT, WinterheartBiomes.FROST_DUNES);
+            builder.replaceBiome(Biomes.BADLANDS, WinterheartBiomes.FROST_DUNES);
+            builder.replaceBiome(Biomes.ERODED_BADLANDS, WinterheartBiomes.FROST_DUNES);
+            builder.replaceBiome(Biomes.WOODED_BADLANDS, Biomes.SNOWY_SLOPES);
+
+            builder.replaceBiome(Biomes.JUNGLE, WinterheartBiomes.FROSTWOOD_FOREST);
+            builder.replaceBiome(Biomes.SPARSE_JUNGLE, WinterheartBiomes.FROSTWOOD_FOREST);
+            builder.replaceBiome(Biomes.BAMBOO_JUNGLE, WinterheartBiomes.FROSTWOOD_FOREST);
+
+            builder.replaceBiome(Biomes.SAVANNA, Biomes.SNOWY_PLAINS);
+            builder.replaceBiome(Biomes.SAVANNA_PLATEAU, Biomes.SNOWY_PLAINS);
+            builder.replaceBiome(Biomes.WINDSWEPT_SAVANNA, Biomes.WINDSWEPT_HILLS);
+
+            builder.replaceBiome(Biomes.SWAMP, WinterheartBiomes.GEOTHERMAL_SPRINGS);
+            builder.replaceBiome(Biomes.MANGROVE_SWAMP, WinterheartBiomes.GEOTHERMAL_SPRINGS);
+
+            builder.replaceBiome(Biomes.WARM_OCEAN, Biomes.FROZEN_OCEAN);
+            builder.replaceBiome(Biomes.LUKEWARM_OCEAN, Biomes.FROZEN_OCEAN);
+            builder.replaceBiome(Biomes.DEEP_LUKEWARM_OCEAN, Biomes.DEEP_FROZEN_OCEAN);
+            builder.replaceBiome(Biomes.BEACH, Biomes.SNOWY_BEACH);
+
+            // Also weave Ancient Frostwood Forest into cool forest regions so it feels abundant
+            builder.replaceBiome(Biomes.DARK_FOREST, WinterheartBiomes.FROSTWOOD_FOREST);
+        });
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "winterheart:block/offering_table_top",
+    "front": "winterheart:block/offering_table_side",
+    "side": "winterheart:block/offering_table_side"
+  }
+}

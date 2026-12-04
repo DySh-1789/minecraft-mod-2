@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "winterheart",
+  "version": "${version}",
+  "name": "Winterheart",
+  "description": "An eternal winter of cozy hearth traditions, living snowdrifts, blizzards, and ancient frost legends.",
+  "authors": [
+    "Sanzhar"
+  ],
+  "license": "BSD-3-Clause",
+  "icon": "assets/winterheart/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.winterheart.WinterheartMod"
+    ],
+    "client": [
+      "com.winterheart.client.WinterheartClient"
+    ],
+    "terrablender": [
+      "com.winterheart.world.biome.WinterheartTerraBlender"
+    ]
+  },
+  "mixins": [
+    "winterheart.mixins.json",
+    {
+      "config": "winterheart.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "terrablender": ">=4.1.0.0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:light_hearth",
+  "display": {
+    "icon": {
+      "id": "winterheart:offering_table",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.tradition_of_giving.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.tradition_of_giving.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

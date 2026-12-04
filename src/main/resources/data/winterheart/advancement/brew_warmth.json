@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:light_hearth",
+  "display": {
+    "icon": {
+      "id": "winterheart:hearth_honey_draft",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.brew_warmth.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.brew_warmth.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

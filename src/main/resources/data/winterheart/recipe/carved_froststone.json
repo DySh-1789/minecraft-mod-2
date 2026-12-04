@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "#",
+    "#"
+  ],
+  "key": {
+    "#": {
+      "item": "winterheart:froststone_bricks"
+    }
+  },
+  "result": {
+    "id": "winterheart:carved_froststone",
+    "count": 2
+  }
+}

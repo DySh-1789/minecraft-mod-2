@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:first_blizzard",
+  "display": {
+    "icon": {
+      "id": "winterheart:lanterner_ember",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.blizzard_lanterner.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.blizzard_lanterner.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

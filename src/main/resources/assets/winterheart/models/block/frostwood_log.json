@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "winterheart:block/frostwood_log_top",
+    "side": "winterheart:block/frostwood_log"
+  }
+}

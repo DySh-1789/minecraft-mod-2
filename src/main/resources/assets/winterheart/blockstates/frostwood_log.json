@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "winterheart:block/frostwood_log_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "winterheart:block/frostwood_log"
+    },
+    "axis=z": {
+      "model": "winterheart:block/frostwood_log_horizontal",
+      "x": 90
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "winterheart:frostwood_log"
+    },
+    {
+      "item": "minecraft:charcoal"
+    },
+    {
+      "item": "winterheart:lantern_berries"
+    }
+  ],
+  "result": {
+    "id": "winterheart:ember_heart_log",
+    "count": 2
+  }
+}

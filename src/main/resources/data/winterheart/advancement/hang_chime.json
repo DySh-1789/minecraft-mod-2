@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:light_hearth",
+  "display": {
+    "icon": {
+      "id": "winterheart:frost_chime",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.hang_chime.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.hang_chime.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

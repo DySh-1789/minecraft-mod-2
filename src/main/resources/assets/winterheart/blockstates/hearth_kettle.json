@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,boiling=false": {
+      "model": "winterheart:block/hearth_kettle"
+    },
+    "facing=north,boiling=true": {
+      "model": "winterheart:block/hearth_kettle_boiling"
+    },
+    "facing=east,boiling=false": {
+      "model": "winterheart:block/hearth_kettle",
+      "y": 90
+    },
+    "facing=east,boiling=true": {
+      "model": "winterheart:block/hearth_kettle_boiling",
+      "y": 90
+    },
+    "facing=south,boiling=false": {
+      "model": "winterheart:block/hearth_kettle",
+      "y": 180
+    },
+    "facing=south,boiling=true": {
+      "model": "winterheart:block/hearth_kettle_boiling",
+      "y": 180
+    },
+    "facing=west,boiling=false": {
+      "model": "winterheart:block/hearth_kettle",
+      "y": 270
+    },
+    "facing=west,boiling=true": {
+      "model": "winterheart:block/hearth_kettle_boiling",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "ITI",
+    "III"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_nugget"
+    },
+    "T": {
+      "item": "winterheart:lantern_berries"
+    }
+  },
+  "result": {
+    "id": "winterheart:carved_winter_lantern",
+    "count": 1
+  }
+}

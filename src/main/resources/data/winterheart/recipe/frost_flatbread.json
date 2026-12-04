@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:snowball"
+    },
+    {
+      "item": "winterheart:lantern_berries"
+    }
+  ],
+  "result": {
+    "id": "winterheart:frost_flatbread",
+    "count": 2
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GEG",
+    "GLG",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "E": {
+      "item": "winterheart:lanterner_ember"
+    },
+    "L": {
+      "item": "winterheart:hearth_lantern"
+    },
+    "C": {
+      "item": "winterheart:glacier_core"
+    }
+  },
+  "result": {
+    "id": "winterheart:eternal_hearth_lantern",
+    "count": 1
+  }
+}

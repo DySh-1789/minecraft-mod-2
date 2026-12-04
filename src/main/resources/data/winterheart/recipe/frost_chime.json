@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "CRC",
+    "C C"
+  ],
+  "key": {
+    "W": {
+      "item": "winterheart:frostwood_planks"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "winterheart:ancient_rime_shard"
+    }
+  },
+  "result": {
+    "id": "winterheart:frost_chime",
+    "count": 1
+  }
+}

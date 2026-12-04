@@ -1,0 +1,104 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "winterheart:item/rime_compass_00"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "angle": 0.0
+      },
+      "model": "winterheart:item/rime_compass_00"
+    },
+    {
+      "predicate": {
+        "angle": 0.0625
+      },
+      "model": "winterheart:item/rime_compass_01"
+    },
+    {
+      "predicate": {
+        "angle": 0.125
+      },
+      "model": "winterheart:item/rime_compass_02"
+    },
+    {
+      "predicate": {
+        "angle": 0.1875
+      },
+      "model": "winterheart:item/rime_compass_03"
+    },
+    {
+      "predicate": {
+        "angle": 0.25
+      },
+      "model": "winterheart:item/rime_compass_04"
+    },
+    {
+      "predicate": {
+        "angle": 0.3125
+      },
+      "model": "winterheart:item/rime_compass_05"
+    },
+    {
+      "predicate": {
+        "angle": 0.375
+      },
+      "model": "winterheart:item/rime_compass_06"
+    },
+    {
+      "predicate": {
+        "angle": 0.4375
+      },
+      "model": "winterheart:item/rime_compass_07"
+    },
+    {
+      "predicate": {
+        "angle": 0.5
+      },
+      "model": "winterheart:item/rime_compass_08"
+    },
+    {
+      "predicate": {
+        "angle": 0.5625
+      },
+      "model": "winterheart:item/rime_compass_09"
+    },
+    {
+      "predicate": {
+        "angle": 0.625
+      },
+      "model": "winterheart:item/rime_compass_10"
+    },
+    {
+      "predicate": {
+        "angle": 0.6875
+      },
+      "model": "winterheart:item/rime_compass_11"
+    },
+    {
+      "predicate": {
+        "angle": 0.75
+      },
+      "model": "winterheart:item/rime_compass_12"
+    },
+    {
+      "predicate": {
+        "angle": 0.8125
+      },
+      "model": "winterheart:item/rime_compass_13"
+    },
+    {
+      "predicate": {
+        "angle": 0.875
+      },
+      "model": "winterheart:item/rime_compass_14"
+    },
+    {
+      "predicate": {
+        "angle": 0.9375
+      },
+      "model": "winterheart:item/rime_compass_15"
+    }
+  ]
+}

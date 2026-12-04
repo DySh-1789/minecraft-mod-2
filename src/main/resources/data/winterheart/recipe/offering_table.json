@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WBW",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool"
+    },
+    "B": {
+      "item": "winterheart:lantern_berries"
+    },
+    "P": {
+      "item": "winterheart:frostwood_planks"
+    }
+  },
+  "result": {
+    "id": "winterheart:offering_table",
+    "count": 1
+  }
+}

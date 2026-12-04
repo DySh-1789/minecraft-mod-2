@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 73140694,
+    "separation": 5,
+    "spacing": 18
+  },
+  "structures": [
+    {
+      "structure": "winterheart:wayfarer_shrine",
+      "weight": 1
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "minecraft:wool"
+    },
+    {
+      "item": "winterheart:lantern_berries"
+    },
+    {
+      "item": "minecraft:bread"
+    },
+    {
+      "item": "minecraft:coal"
+    }
+  ],
+  "result": {
+    "id": "winterheart:warmth_bundle",
+    "count": 1
+  }
+}

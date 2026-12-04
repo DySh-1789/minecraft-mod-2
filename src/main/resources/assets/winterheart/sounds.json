@@ -1,0 +1,182 @@
+{
+  "ambient.blizzard_wind_outdoor": {
+    "category": "ambient",
+    "subtitle": "subtitles.winterheart.ambient.blizzard_wind_outdoor",
+    "sounds": [
+      {
+        "name": "winterheart:ambient/blizzard_wind_outdoor",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.blizzard_wind_indoor": {
+    "category": "ambient",
+    "subtitle": "subtitles.winterheart.ambient.blizzard_wind_indoor",
+    "sounds": [
+      {
+        "name": "winterheart:ambient/blizzard_wind_indoor",
+        "stream": true
+      }
+    ]
+  },
+  "block.hearth_crackle": {
+    "category": "block",
+    "subtitle": "subtitles.winterheart.block.hearth_crackle",
+    "sounds": [
+      {
+        "name": "winterheart:block/hearth_crackle",
+        "stream": false
+      }
+    ]
+  },
+  "block.frost_chime": {
+    "category": "block",
+    "subtitle": "subtitles.winterheart.block.frost_chime",
+    "sounds": [
+      {
+        "name": "winterheart:block/frost_chime",
+        "stream": false
+      }
+    ]
+  },
+  "block.kettle_bubble": {
+    "category": "block",
+    "subtitle": "subtitles.winterheart.block.kettle_bubble",
+    "sounds": [
+      {
+        "name": "winterheart:block/kettle_bubble",
+        "stream": false
+      }
+    ]
+  },
+  "step.deep_snow": {
+    "category": "player",
+    "subtitle": "subtitles.winterheart.step.deep_snow",
+    "sounds": [
+      {
+        "name": "winterheart:step/deep_snow",
+        "stream": false
+      }
+    ]
+  },
+  "item.horn_of_calm": {
+    "category": "record",
+    "subtitle": "subtitles.winterheart.item.horn_of_calm",
+    "sounds": [
+      {
+        "name": "winterheart:item/horn_of_calm",
+        "stream": false
+      }
+    ]
+  },
+  "entity.frost_stag.ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.winterheart.entity.frost_stag.ambient",
+    "sounds": [
+      {
+        "name": "winterheart:entity/frost_stag_ambient",
+        "stream": false
+      }
+    ]
+  },
+  "entity.frost_stag.hurt": {
+    "category": "neutral",
+    "subtitle": "subtitles.winterheart.entity.frost_stag.hurt",
+    "sounds": [
+      {
+        "name": "winterheart:entity/frost_stag_hurt",
+        "stream": false
+      }
+    ]
+  },
+  "entity.blizzard_lanterner.ambient": {
+    "category": "neutral",
+    "subtitle": "subtitles.winterheart.entity.blizzard_lanterner.ambient",
+    "sounds": [
+      {
+        "name": "winterheart:entity/blizzard_lanterner_ambient",
+        "stream": false
+      }
+    ]
+  },
+  "entity.blizzard_lanterner.gift": {
+    "category": "neutral",
+    "subtitle": "subtitles.winterheart.entity.blizzard_lanterner.gift",
+    "sounds": [
+      {
+        "name": "winterheart:entity/blizzard_lanterner_gift",
+        "stream": false
+      }
+    ]
+  },
+  "entity.rime_sprite.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.rime_sprite.ambient",
+    "sounds": [
+      {
+        "name": "winterheart:entity/rime_sprite_ambient",
+        "stream": false
+      }
+    ]
+  },
+  "entity.rime_sprite.flee": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.rime_sprite.flee",
+    "sounds": [
+      {
+        "name": "winterheart:entity/rime_sprite_flee",
+        "stream": false
+      }
+    ]
+  },
+  "entity.rime_sprite.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.rime_sprite.hurt",
+    "sounds": [
+      {
+        "name": "winterheart:entity/rime_sprite_hurt",
+        "stream": false
+      }
+    ]
+  },
+  "entity.glacier_warden.ambient": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.glacier_warden.ambient",
+    "sounds": [
+      {
+        "name": "winterheart:entity/glacier_warden_ambient",
+        "stream": false
+      }
+    ]
+  },
+  "entity.glacier_warden.slam": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.glacier_warden.slam",
+    "sounds": [
+      {
+        "name": "winterheart:entity/glacier_warden_slam",
+        "stream": false
+      }
+    ]
+  },
+  "entity.glacier_warden.hurt": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.glacier_warden.hurt",
+    "sounds": [
+      {
+        "name": "winterheart:entity/glacier_warden_hurt",
+        "stream": false
+      }
+    ]
+  },
+  "entity.glacier_warden.death": {
+    "category": "hostile",
+    "subtitle": "subtitles.winterheart.entity.glacier_warden.death",
+    "sounds": [
+      {
+        "name": "winterheart:entity/glacier_warden_death",
+        "stream": false
+      }
+    ]
+  }
+}

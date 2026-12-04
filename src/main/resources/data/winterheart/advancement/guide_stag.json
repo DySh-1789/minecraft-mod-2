@@ -1,0 +1,29 @@
+{
+  "parent": "winterheart:first_blizzard",
+  "display": {
+    "icon": {
+      "id": "winterheart:frost_stag_antler_shard",
+      "count": 1
+    },
+    "title": {
+      "translate": "advancements.winterheart.guide_stag.title"
+    },
+    "description": {
+      "translate": "advancements.winterheart.guide_stag.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "unlock"
+    ]
+  ]
+}

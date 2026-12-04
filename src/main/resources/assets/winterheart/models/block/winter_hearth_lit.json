@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "winterheart:block/winter_hearth_side",
+    "front": "winterheart:block/winter_hearth_front_lit",
+    "side": "winterheart:block/winter_hearth_side"
+  }
+}

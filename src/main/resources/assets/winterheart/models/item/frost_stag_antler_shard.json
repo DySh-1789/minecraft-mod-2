@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "winterheart:item/frost_stag_antler_shard"
+  }
+}

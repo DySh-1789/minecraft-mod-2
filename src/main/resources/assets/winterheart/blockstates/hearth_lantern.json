@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "winterheart:block/hearth_lantern"
+    },
+    "hanging=true": {
+      "model": "winterheart:block/hearth_lantern"
+    }
+  }
+}

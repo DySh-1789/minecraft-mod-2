@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "winterheart:carved_froststone",
+    "winterheart:froststone_bricks",
+    "winterheart:geothermal_vent",
+    "winterheart:winter_hearth",
+    "winterheart:hearth_kettle",
+    "winterheart:carved_winter_lantern",
+    "winterheart:hearth_lantern"
+  ]
+}

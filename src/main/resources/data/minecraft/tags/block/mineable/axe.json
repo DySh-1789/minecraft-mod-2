@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "winterheart:frostwood_log",
+    "winterheart:stripped_frostwood_log",
+    "winterheart:frostwood_planks",
+    "winterheart:frostwood_stairs",
+    "winterheart:frostwood_slab",
+    "winterheart:frostwood_fence",
+    "winterheart:offering_table"
+  ]
+}

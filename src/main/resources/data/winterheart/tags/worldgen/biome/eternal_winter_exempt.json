@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#minecraft:is_nether",
+    "#minecraft:is_end",
+    "minecraft:the_void",
+    "winterheart:geothermal_springs"
+  ]
+}
