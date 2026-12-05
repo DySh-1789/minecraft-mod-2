@@ -8,11 +8,11 @@
 > - ⬇️ **[Прямая загрузка `winterheart-1.0.2.jar`](https://github.com/DySh-1789/minecraft-mod-2/raw/release/v1.0.2/releases/winterheart-1.0.2.jar)**
 > - 📦 [Страница файла в ветке `release/v1.0.2`](https://github.com/DySh-1789/minecraft-mod-2/blob/release/v1.0.2/releases/winterheart-1.0.2.jar) (`SHA-256: 7768570baff5a84c5d646c357afbf4e7dd2066c842630670f90212ce591dd793`)
 >
-> ### ✨ Опциональный шейдер-мод: Frostglow (v1.0.0)
+> ### ✨ Опциональный шейдер-мод: Frostglow (v1.0.1)
 > Самостоятельный программный OpenGL-шейдер (клиентский мод, **необязателен** для Winterheart и работает **полностью автономно** без Winterheart, Sodium или Iris; с Winterheart автоматически подхватывает параметры метели, ветра, укрытия, стужи и уюта):
-> - ⬇️ **[Прямая загрузка `frostglow-1.0.0.jar`](https://github.com/DySh-1789/minecraft-mod-2/raw/frostglow/releases/frostglow-1.0.0.jar)**
-> - 📦 [Страница файла в ветке `frostglow`](https://github.com/DySh-1789/minecraft-mod-2/blob/frostglow/releases/frostglow-1.0.0.jar) (`SHA-256: b46772bcc451b79c3a6501ae84910c676c2bb1213cbca09a3d0512e50feee7dc`)
-> - 🌿 [Исходный код мода в ветке `frostglow`](https://github.com/DySh-1789/minecraft-mod-2/tree/frostglow)
+> - ⬇️ **[Прямая загрузка `frostglow-1.0.1.jar`](https://github.com/DySh-1789/minecraft-mod-2/raw/frostglow/releases/frostglow-1.0.1.jar)**
+> - 📦 [Страница файла в ветке `frostglow`](https://github.com/DySh-1789/minecraft-mod-2/blob/frostglow/releases/frostglow-1.0.1.jar) (`SHA-256: fbd79b8afc1e9e128261965713686c5bcba387a0d4053f2fe0f0c366696da24a`)
+> - 🌿 [Исходный код мода в ветке `frostglow`](https://github.com/DySh-1789/minecraft-mod-2/tree/frostglow) · Тег `v1.0.0`: [frostglow-v1.0.0](https://github.com/DySh-1789/minecraft-mod-2/tree/frostglow-v1.0.0)
 
 ---
 
