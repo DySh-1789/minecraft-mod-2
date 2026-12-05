@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "frostglow",
+  "version": "${version}",
+  "name": "Frostglow",
+  "description": "Lightweight, standalone programmatic OpenGL shader mod for Minecraft 1.21.1 featuring procedural aurora, depth-based winter mist, Kawase bloom, 3D warm lights, cold/cozy grading, and crystalline frost.",
+  "authors": [
+    "DySh-1789"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.frostglow.FrostglowClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "winterheart": "*"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "key.category.frostglow": "Шейдеры Frostglow",
+  "key.frostglow.cycle_preset": "Переключить пресет шейдера",
+  "message.frostglow.preset_cycled": "Пресет Frostglow: %s",
+  "message.frostglow.toggled": "Шейдер Frostglow: %s",
+  "message.frostglow.reloaded": "Шейдеры Frostglow успешно перекомпилированы.",
+  "message.frostglow.reload_failed": "Ошибка перекомпиляции Frostglow (см. лог): %s",
+  "message.frostglow.status": "Frostglow [%s | пресет=%s | масштаб=%s | winterheart=%s | уступка_iris=%s]",
+  "message.frostglow.option_updated": "Frostglow %s = %s",
+  "message.frostglow.invalid_preset": "Неизвестный пресет '%s'. Доступно: off, low, medium, high",
+  "message.frostglow.invalid_option": "Неизвестная опция '%s'",
+  "message.frostglow.on": "ВКЛ",
+  "message.frostglow.off": "ВЫКЛ",
+  "message.frostglow.iris_active": "на паузе (активен шейдерпак Iris)"
+}

@@ -1,0 +1,15 @@
+{
+  "key.category.frostglow": "Frostglow Shaders",
+  "key.frostglow.cycle_preset": "Cycle Shader Preset",
+  "message.frostglow.preset_cycled": "Frostglow preset: %s",
+  "message.frostglow.toggled": "Frostglow shader: %s",
+  "message.frostglow.reloaded": "Frostglow shaders reloaded cleanly.",
+  "message.frostglow.reload_failed": "Frostglow shader reload failed (check log): %s",
+  "message.frostglow.status": "Frostglow [%s | preset=%s | scale=%s | winterheart=%s | irisYield=%s]",
+  "message.frostglow.option_updated": "Frostglow %s set to %s",
+  "message.frostglow.invalid_preset": "Unknown preset '%s'. Use: off, low, medium, high",
+  "message.frostglow.invalid_option": "Unknown option '%s'",
+  "message.frostglow.on": "ON",
+  "message.frostglow.off": "OFF",
+  "message.frostglow.iris_active": "paused (Iris pack active)"
+}
