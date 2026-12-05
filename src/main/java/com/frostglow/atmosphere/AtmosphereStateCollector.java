@@ -1,5 +1,6 @@
 package com.frostglow.atmosphere;
 
+import com.frostglow.compat.IrisCompat;
 import com.frostglow.compat.WinterheartBridge;
 import com.frostglow.config.FrostglowConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -54,6 +55,7 @@ public final class AtmosphereStateCollector {
         lightScanner.clear();
         winterheartSnapshot.reset();
         tickCounter = 0;
+        lastNanoTime = 0L;
         sunElevation = 0.0f;
         nightFactor = 0.0f;
         coldBiomeFactor = 0.0f;
@@ -76,9 +78,16 @@ public final class AtmosphereStateCollector {
         if (client == null || client.level == null || client.player == null) {
             return;
         }
+        FrostglowConfig config = FrostglowConfig.get();
+        if (!config.isActive() || (config.yieldToIrisShaders && IrisCompat.isExternalShaderPackActive())) {
+            if (lightScanner.getLightCount() > 0) {
+                lightScanner.clear();
+            }
+            return;
+        }
+
         ClientLevel level = client.level;
         Entity player = client.player;
-        FrostglowConfig config = FrostglowConfig.get();
 
         Vec3 camPos = client.gameRenderer.getMainCamera().isInitialized()
                 ? client.gameRenderer.getMainCamera().getPosition()
@@ -86,7 +95,7 @@ public final class AtmosphereStateCollector {
 
         if (config.dynamicWarmLightsEnabled && config.preset.maxLights() > 0) {
             lightScanner.tick(level, camPos);
-        } else {
+        } else if (lightScanner.getLightCount() > 0) {
             lightScanner.clear();
         }
 
@@ -180,13 +189,15 @@ public final class AtmosphereStateCollector {
 
     public void updateFrame(WorldRenderContext ctx, FrostglowConfig config) {
         long now = System.nanoTime();
+        float frameDt = 0.0f;
         if (lastNanoTime == 0L) {
             lastNanoTime = now;
         } else {
             double dt = (now - lastNanoTime) * 1.0e-9;
             lastNanoTime = now;
             if (dt > 0.0 && dt < 0.25) {
-                timeSeconds = (timeSeconds + (float) dt) % 10000.0f;
+                frameDt = (float) dt;
+                timeSeconds = (timeSeconds + frameDt) % 10000.0f;
             }
         }
 
@@ -213,7 +224,9 @@ public final class AtmosphereStateCollector {
         float auroraTarget = (isOverworld && config.auroraEnabled && !suppressedByEffect)
                 ? AtmosphereMath.computeAuroraFactor(nightFactor, stormIntensity, shelterFactor, coldBiomeFactor, config.auroraEverywhere)
                 : 0.0f;
-        auroraFactor = AtmosphereMath.smoothApproach(auroraFactor, auroraTarget, 0.15f);
+        auroraFactor = frameDt > 0.0f
+                ? AtmosphereMath.smoothApproachDt(auroraFactor, auroraTarget, 3.2f, frameDt)
+                : AtmosphereMath.smoothApproach(auroraFactor, auroraTarget, 0.15f);
     }
 
     public WarmLightScanner getLightScanner() {

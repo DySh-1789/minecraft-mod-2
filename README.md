@@ -23,7 +23,7 @@ Frostglow compiles GLSL `#version 150 core` shaders directly from Java at runtim
 - **Zero hard dependencies:** Works standalone on vanilla Fabric `1.21.1` (`minecraft`, `fabricloader`, `fabric-api`).
 - **Sodium friendly:** Zero chunk-meshing mixins; attaches cleanly to `WorldRenderEvents.END` on `mainTarget` before first-person hand & HUD rendering.
 - **Iris cooperative:** Automatically yields via reflection (`IrisApi.isShaderPackInUse()`) when an Iris shaderpack is active.
-- **Optional Winterheart synergy:** When [Winterheart](../README.md) is installed, Frostglow optionally reads blizzard intensity, wind vector, shelter factor, chill, and cozy metrics via pure reflection; otherwise it seamlessly drives every effect from vanilla world, biome, weather, time, and light state.
+- **Optional Winterheart synergy:** When [Winterheart](https://github.com/DySh-1789/minecraft-mod-2/tree/main) is installed, Frostglow optionally reads blizzard intensity, wind vector, shelter factor, chill, and cozy metrics via `MethodHandle` reflection; otherwise it seamlessly drives every effect from vanilla world, biome, weather, time, and light state.
 - **Client-only:** Marked `"environment": "client"` in `fabric.mod.json` (safe to leave out of dedicated servers, and won't crash if mistakenly placed there).
 
 ---
@@ -35,6 +35,7 @@ Frostglow compiles GLSL `#version 150 core` shaders directly from Java at runtim
   - `/frostglow status`
   - `/frostglow toggle`
   - `/frostglow preset <off|low|medium|high>`
+  - `/frostglow scale <0.5..1.0>`
   - `/frostglow set <aurora|bloom|mist|lights|grading|frost|sparkle|iris_yield|winterheart_sync> <on|off>`
   - `/frostglow reload`
 
@@ -45,8 +46,7 @@ Configuration is persisted to `config/frostglow.json`.
 ## Building & Testing
 
 ```bash
-cd frostglow
 ./gradlew clean test build --console=plain
 ```
 
-Compiled artifact output: `frostglow/build/libs/frostglow-1.0.0.jar`.
+Compiled artifact output: `build/libs/frostglow-1.0.1.jar`.

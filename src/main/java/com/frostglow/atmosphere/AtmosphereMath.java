@@ -45,6 +45,14 @@ public final class AtmosphereMath {
         return current + (target - current) * s;
     }
 
+    public static float smoothApproachDt(float current, float target, float ratePerSecond, float dtSeconds) {
+        if (!Float.isFinite(dtSeconds) || dtSeconds <= 0.0f) {
+            return current;
+        }
+        float alpha = 1.0f - (float) Math.exp(-Math.max(0.0f, ratePerSecond) * dtSeconds);
+        return current + (target - current) * clamp01(alpha);
+    }
+
     /**
      * Converts Minecraft {@code timeOfDay} (0.0=noon, 0.25=sunset, 0.5=midnight, 0.75=sunrise)
      * into approximate solar elevation in [-1, 1].

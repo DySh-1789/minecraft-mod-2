@@ -103,4 +103,20 @@ class AtmosphereStateMathTest {
         Matrix4f singular = new Matrix4f().zero();
         assertFalse(AtmosphereMath.computeInvViewProj(singular, viewRot, invViewProj));
     }
+
+    @Test
+    void smoothApproachDtIsFramerateIndependent() {
+        float at30fps = 0.0f;
+        for (int i = 0; i < 30; i++) {
+            at30fps = AtmosphereMath.smoothApproachDt(at30fps, 1.0f, 3.2f, 1.0f / 30.0f);
+        }
+
+        float at120fps = 0.0f;
+        for (int i = 0; i < 120; i++) {
+            at120fps = AtmosphereMath.smoothApproachDt(at120fps, 1.0f, 3.2f, 1.0f / 120.0f);
+        }
+
+        assertEquals(at30fps, at120fps, 1e-4f);
+        assertEquals(0.0f, AtmosphereMath.smoothApproachDt(0.0f, 1.0f, 3.2f, 0.0f), 1e-5f);
+    }
 }

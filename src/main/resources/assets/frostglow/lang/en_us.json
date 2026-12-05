@@ -11,5 +11,6 @@
   "message.frostglow.invalid_option": "Unknown option '%s'",
   "message.frostglow.on": "ON",
   "message.frostglow.off": "OFF",
-  "message.frostglow.iris_active": "paused (Iris pack active)"
+  "message.frostglow.iris_active": "paused (Iris pack active)",
+  "message.frostglow.scale_updated": "Frostglow effectScale set to %s"
 }

@@ -89,4 +89,28 @@ class FrostglowConfigTest {
         assertEquals(QualityPreset.HIGH, recovered.preset);
         assertTrue(recovered.isActive());
     }
+
+    @Test
+    void toggleAndSetPresetPreserveLastActivePreset() {
+        FrostglowConfig config = new FrostglowConfig();
+        config.setPreset(QualityPreset.MEDIUM);
+        assertTrue(config.isActive());
+        assertEquals(QualityPreset.MEDIUM, config.preset);
+
+        config.setPreset(QualityPreset.OFF);
+        assertFalse(config.isActive());
+        assertEquals(QualityPreset.OFF, config.preset);
+
+        // Toggle back on must restore MEDIUM instead of remaining stuck at OFF
+        assertTrue(config.toggleEnabled());
+        assertTrue(config.isActive());
+        assertEquals(QualityPreset.MEDIUM, config.preset);
+
+        // Normal toggle disables and re-enables cleanly
+        assertFalse(config.toggleEnabled());
+        assertFalse(config.isActive());
+        assertTrue(config.toggleEnabled());
+        assertTrue(config.isActive());
+        assertEquals(QualityPreset.MEDIUM, config.preset);
+    }
 }

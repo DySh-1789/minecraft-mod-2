@@ -60,6 +60,16 @@ class ProgrammaticShadersTest {
         }
     }
 
+    @Test
+    void compositeShaderIncludesGpuEarlyOutGuards() {
+        assertTrue(ProgrammaticShaders.COMPOSITE_FRAG.contains("if (borderMask > 0.001)"),
+                "Frost Voronoi must be gated on borderMask > 0.001");
+        assertTrue(ProgrammaticShaders.COMPOSITE_FRAG.contains("if (uStormIntensity > 0.01)"),
+                "Mist noise must be gated on uStormIntensity > 0.01");
+        assertTrue(ProgrammaticShaders.COMPOSITE_FRAG.contains("dSurfSq < lightRad * lightRad"),
+                "Point light bounce must early-out on squared distance");
+    }
+
     private static void assertUniformDeclared(String source, String uniformName) {
         Pattern p = Pattern.compile("uniform\\s+\\w+\\s+" + Pattern.quote(uniformName) + "(\\[\\d+])?\\s*;");
         Matcher m = p.matcher(source);

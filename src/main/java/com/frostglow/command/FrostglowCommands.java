@@ -6,6 +6,7 @@ import com.frostglow.config.FrostglowConfig;
 import com.frostglow.config.QualityPreset;
 import com.frostglow.shader.FrostglowPipeline;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
@@ -43,6 +44,9 @@ public final class FrostglowCommands {
                         .then(ClientCommandManager.argument("preset", StringArgumentType.word())
                                 .suggests(PRESET_SUGGESTIONS)
                                 .executes(ctx -> setPreset(ctx.getSource(), StringArgumentType.getString(ctx, "preset")))))
+                .then(ClientCommandManager.literal("scale")
+                        .then(ClientCommandManager.argument("value", FloatArgumentType.floatArg(0.5f, 1.0f))
+                                .executes(ctx -> setScale(ctx.getSource(), FloatArgumentType.getFloat(ctx, "value")))))
                 .then(ClientCommandManager.literal("set")
                         .then(ClientCommandManager.argument("option", StringArgumentType.word())
                                 .suggests(OPTION_SUGGESTIONS)
@@ -82,9 +86,12 @@ public final class FrostglowCommands {
 
     private static int toggleEnabled(FabricClientCommandSource source) {
         FrostglowConfig config = FrostglowConfig.get();
-        config.enabled = !config.enabled;
+        boolean active = config.toggleEnabled();
         FrostglowConfig.saveDefault();
-        Component state = Component.translatable(config.isActive() ? "message.frostglow.on" : "message.frostglow.off");
+        if (!active) {
+            FrostglowPipeline.getInstance().invalidate();
+        }
+        Component state = Component.translatable(active ? "message.frostglow.on" : "message.frostglow.off");
         source.sendFeedback(Component.translatable("message.frostglow.toggled", state));
         return 1;
     }
@@ -96,12 +103,25 @@ public final class FrostglowCommands {
             return 0;
         }
         FrostglowConfig config = FrostglowConfig.get();
-        config.preset = parsed;
-        if (parsed != QualityPreset.OFF) {
-            config.enabled = true;
-        }
+        config.setPreset(parsed);
         FrostglowConfig.saveDefault();
+        if (!config.isActive()) {
+            FrostglowPipeline.getInstance().invalidate();
+        }
         source.sendFeedback(Component.translatable("message.frostglow.preset_cycled", parsed.name()));
+        return 1;
+    }
+
+    private static int setScale(FabricClientCommandSource source, float value) {
+        FrostglowConfig config = FrostglowConfig.get();
+        config.effectScale = value;
+        config.sanitize();
+        FrostglowConfig.saveDefault();
+        FrostglowPipeline.getInstance().invalidate();
+        source.sendFeedback(Component.translatable(
+                "message.frostglow.scale_updated",
+                String.format(Locale.ROOT, "%.2f", config.effectScale)
+        ));
         return 1;
     }
 

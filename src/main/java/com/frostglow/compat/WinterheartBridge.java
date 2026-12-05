@@ -4,7 +4,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.Method;
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 
 public final class WinterheartBridge {
     private static final Logger LOGGER = LoggerFactory.getLogger("FrostglowWinterheartBridge");
@@ -12,13 +13,13 @@ public final class WinterheartBridge {
     private static volatile boolean initialized;
     private static volatile boolean available;
 
-    private static volatile Method getBlizzardIntensity;
-    private static volatile Method getWindX;
-    private static volatile Method getWindZ;
-    private static volatile Method getShelterFactor;
-    private static volatile Method getChill;
-    private static volatile Method getCozy;
-    private static volatile Method isNearHearth;
+    private static volatile MethodHandle getBlizzardIntensity;
+    private static volatile MethodHandle getWindX;
+    private static volatile MethodHandle getWindZ;
+    private static volatile MethodHandle getShelterFactor;
+    private static volatile MethodHandle getChill;
+    private static volatile MethodHandle getCozy;
+    private static volatile MethodHandle isNearHearth;
 
     private WinterheartBridge() {
     }
@@ -54,15 +55,16 @@ public final class WinterheartBridge {
                 return;
             }
             Class<?> stateClass = Class.forName("com.winterheart.client.atmosphere.ClientWinterState");
-            getBlizzardIntensity = stateClass.getMethod("getBlizzardIntensity");
-            getWindX = stateClass.getMethod("getWindX");
-            getWindZ = stateClass.getMethod("getWindZ");
-            getShelterFactor = stateClass.getMethod("getShelterFactor");
-            getChill = stateClass.getMethod("getChill");
-            getCozy = stateClass.getMethod("getCozy");
-            isNearHearth = stateClass.getMethod("isNearHearth");
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            getBlizzardIntensity = lookup.unreflect(stateClass.getMethod("getBlizzardIntensity"));
+            getWindX = lookup.unreflect(stateClass.getMethod("getWindX"));
+            getWindZ = lookup.unreflect(stateClass.getMethod("getWindZ"));
+            getShelterFactor = lookup.unreflect(stateClass.getMethod("getShelterFactor"));
+            getChill = lookup.unreflect(stateClass.getMethod("getChill"));
+            getCozy = lookup.unreflect(stateClass.getMethod("getCozy"));
+            isNearHearth = lookup.unreflect(stateClass.getMethod("isNearHearth"));
             available = true;
-            LOGGER.info("Detected optional Winterheart integration via reflection.");
+            LOGGER.info("Detected optional Winterheart integration via MethodHandle reflection.");
         } catch (Throwable ex) {
             clearMethods();
             LOGGER.debug("Winterheart client state not present; running purely standalone: {}", ex.toString());
@@ -92,14 +94,13 @@ public final class WinterheartBridge {
             return false;
         }
         try {
-            out.blizzardIntensity = clamp01(invokeFloat(getBlizzardIntensity));
-            out.windX = finiteOrZero(invokeFloat(getWindX));
-            out.windZ = finiteOrZero(invokeFloat(getWindZ));
-            out.shelterFactor = clamp01(invokeFloat(getShelterFactor));
-            out.chill = clamp01(invokeFloat(getChill) / 100.0f);
-            out.cozy = clamp01(invokeFloat(getCozy) / 100.0f);
-            Object hearth = isNearHearth.invoke(null);
-            out.nearHearth = hearth instanceof Boolean b && b;
+            out.blizzardIntensity = clamp01((float) getBlizzardIntensity.invokeExact());
+            out.windX = finiteOrZero((float) getWindX.invokeExact());
+            out.windZ = finiteOrZero((float) getWindZ.invokeExact());
+            out.shelterFactor = clamp01((float) getShelterFactor.invokeExact());
+            out.chill = clamp01(((float) getChill.invokeExact()) / 100.0f);
+            out.cozy = clamp01(((float) getCozy.invokeExact()) / 100.0f);
+            out.nearHearth = (boolean) isNearHearth.invokeExact();
             return true;
         } catch (Throwable ex) {
             LOGGER.warn("Disabling optional Winterheart bridge after reflection error: {}", ex.toString());
@@ -107,11 +108,6 @@ public final class WinterheartBridge {
             out.reset();
             return false;
         }
-    }
-
-    private static float invokeFloat(Method method) throws Exception {
-        Object val = method.invoke(null);
-        return val instanceof Number num ? num.floatValue() : 0.0f;
     }
 
     private static float finiteOrZero(float v) {

@@ -314,16 +314,17 @@ public final class ProgrammaticShaders {
                     vec2 centered = (vUv - 0.5) * vec2(aspect, 1.0);
                     float edgeDist = length(centered / vec2(aspect * 0.5, 0.5));
                     float borderMask = smoothstep(0.60 - frostDrive * 0.24, 1.08, edgeDist);
+                    if (borderMask > 0.001) {
+                        vec2 iceUv = vUv * vec2(aspect * 10.5, 10.5);
+                        float crystalEdge = 1.0 - smoothstep(0.02, 0.22, voronoiEdge(iceUv));
+                        float iceDetail = valueNoise(iceUv * 2.4 + 4.2);
+                        frostMask = clamp(borderMask * frostDrive * (0.45 + 0.55 * max(crystalEdge, iceDetail * 0.65)), 0.0, 0.92);
 
-                    vec2 iceUv = vUv * vec2(aspect * 10.5, 10.5);
-                    float crystalEdge = 1.0 - smoothstep(0.02, 0.22, voronoiEdge(iceUv));
-                    float iceDetail = valueNoise(iceUv * 2.4 + 4.2);
-                    frostMask = clamp(borderMask * frostDrive * (0.45 + 0.55 * max(crystalEdge, iceDetail * 0.65)), 0.0, 0.92);
-
-                    vec2 radialDir = normalize(vUv - 0.5 + vec2(0.0001));
-                    vec2 crystalJitter = vec2(iceDetail - 0.5, crystalEdge - 0.5);
-                    vec2 refractDelta = (radialDir * 0.0022 + crystalJitter * 0.0018) * frostMask;
-                    sampleUv = clamp(vUv + refractDelta, vec2(0.001), vec2(0.999));
+                        vec2 radialDir = normalize(vUv - 0.5 + vec2(0.0001));
+                        vec2 crystalJitter = vec2(iceDetail - 0.5, crystalEdge - 0.5);
+                        vec2 refractDelta = (radialDir * 0.0022 + crystalJitter * 0.0018) * frostMask;
+                        sampleUv = clamp(vUv + refractDelta, vec2(0.001), vec2(0.999));
+                    }
                 }
 
                 vec3 sceneSrgb = texture(uSceneColor, sampleUv).rgb;
@@ -348,19 +349,23 @@ public final class ProgrammaticShaders {
                         vec3 lightCol = uLightColor[i].rgb;
                         float lightStr = uLightColor[i].a * uWarmLightIntensity;
 
-                        if (!isSky) {
-                            float dSurf = length(relWorld - lightPos);
+                        vec3 dVec = relWorld - lightPos;
+                        float dSurfSq = dot(dVec, dVec);
+                        if (!isSky && dSurfSq < lightRad * lightRad) {
+                            float dSurf = sqrt(dSurfSq);
                             float att = pow(clamp(1.0 - dSurf / lightRad, 0.0, 1.0), 1.9);
                             float warmSpread = att * lightStr * mix(0.24, 0.34, clamp(uNightFactor + uShelterFactor * 0.35, 0.0, 1.0));
                             surfaceBounce += lightCol * warmSpread * (0.28 + color * 0.95);
                         }
 
                         float lightRayProj = dot(lightPos, rayDir);
-                        if (lightRayProj > 0.0 && (isSky || lightRayProj <= dist + 0.35)) {
-                            float lightDist = length(lightPos);
+                        float maxHaloRad = lightRad * 1.35;
+                        float lightDistSq = dot(lightPos, lightPos);
+                        if (lightRayProj > 0.0 && lightDistSq < maxHaloRad * maxHaloRad && (isSky || lightRayProj <= dist + 0.35)) {
+                            float lightDist = sqrt(lightDistSq);
                             float tClamped = min(lightRayProj, isSky ? (lightDist + 1.0) : dist);
                             float rayDist = length(rayDir * tClamped - lightPos);
-                            float halo = exp(-rayDist * 1.45) * clamp(1.0 - lightDist / (lightRad * 1.35), 0.0, 1.0);
+                            float halo = exp(-rayDist * 1.45) * clamp(1.0 - lightDist / maxHaloRad, 0.0, 1.0);
                             airHalo += lightCol * (halo * lightStr * (0.08 + 0.06 * uMistIntensity));
                         }
                     }
@@ -397,9 +402,12 @@ public final class ProgrammaticShaders {
                     float valleyWeight = mix(1.0, smoothstep(uMistBaseY + 24.0, uMistBaseY - 12.0, worldY), isSky ? 0.25 : 0.85);
                     float distFog = 1.0 - exp(-effectiveDist * (0.0042 + uStormIntensity * 0.0155));
 
-                    vec2 windScroll = uWindDir * (uTime * (0.45 + uStormIntensity * 1.4));
-                    float veilNoise = fbm2(rayDir.xz * 4.2 + vec2(rayDir.y * 2.5, 0.0) + windScroll);
-                    float stormMod = mix(0.88, 0.65 + veilNoise * 0.70, uStormIntensity);
+                    float stormMod = 0.88;
+                    if (uStormIntensity > 0.01) {
+                        vec2 windScroll = uWindDir * (uTime * (0.45 + uStormIntensity * 1.4));
+                        float veilNoise = fbm2(rayDir.xz * 4.2 + vec2(rayDir.y * 2.5, 0.0) + windScroll);
+                        stormMod = mix(0.88, 0.65 + veilNoise * 0.70, uStormIntensity);
+                    }
 
                     float skyClamp = isSky ? (0.38 * smoothstep(0.45, -0.05, rayDir.y)) : 1.0;
                     float mistAlpha = clamp(distFog * (0.28 + 0.72 * valleyWeight) * stormMod * outdoorVis * uMistIntensity * skyClamp, 0.0, 0.72);

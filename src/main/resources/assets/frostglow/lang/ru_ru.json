@@ -11,5 +11,6 @@
   "message.frostglow.invalid_option": "Неизвестная опция '%s'",
   "message.frostglow.on": "ВКЛ",
   "message.frostglow.off": "ВЫКЛ",
-  "message.frostglow.iris_active": "на паузе (активен шейдерпак Iris)"
+  "message.frostglow.iris_active": "на паузе (активен шейдерпак Iris)",
+  "message.frostglow.scale_updated": "Масштаб эффектов Frostglow (effectScale): %s"
 }

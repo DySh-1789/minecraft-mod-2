@@ -19,6 +19,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.system.MemoryStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -75,10 +76,8 @@ public final class FrostglowPipeline {
             return;
         }
         FrostglowConfig config = FrostglowConfig.get();
-        if (!config.isActive()) {
-            return;
-        }
-        if (config.yieldToIrisShaders && IrisCompat.isExternalShaderPackActive()) {
+        if (!config.isActive() || (config.yieldToIrisShaders && IrisCompat.isExternalShaderPackActive())) {
+            reclaimFboMemoryIfAllocated();
             return;
         }
 
@@ -98,17 +97,24 @@ public final class FrostglowPipeline {
             return;
         }
 
+        boolean touchedGlState = false;
         try {
-            ensureInitialized();
-            int sceneW = mainTarget.viewWidth;
-            int sceneH = mainTarget.viewHeight;
-            int bloomLevels = (config.bloomEnabled && !collector.isSuppressedByEffect()) ? config.preset.bloomLevels() : 0;
-            ensureFramebuffers(sceneW, sceneH, bloomLevels, config.effectScale);
-
             collector.updateFrame(ctx, config);
+            if (!hasAnyVisualWork(config, collector)) {
+                return;
+            }
             if (!AtmosphereMath.computeInvViewProj(ctx.projectionMatrix(), ctx.positionMatrix(), invViewProj)) {
                 return;
             }
+
+            touchedGlState = true;
+            ensureInitialized();
+
+            int sceneW = mainTarget.viewWidth;
+            int sceneH = mainTarget.viewHeight;
+            int allocatedBloomLevels = config.bloomEnabled ? config.preset.bloomLevels() : 0;
+            ensureFramebuffers(sceneW, sceneH, allocatedBloomLevels, config.effectScale);
+
             invViewProjBuf.clear();
             invViewProj.get(invViewProjBuf);
             invViewProjBuf.limit(16);
@@ -124,8 +130,9 @@ public final class FrostglowPipeline {
             GlStateManager._glBindVertexArray(emptyVao);
 
             int bloomTexId = dummyBlackTex;
-            if (bloomLevels > 0 && downFbos.length == bloomLevels) {
-                bloomTexId = renderBloomPyramid(mainTarget.getColorTextureId(), sceneW, sceneH, bloomLevels, config);
+            boolean runBloom = allocatedBloomLevels > 0 && !collector.isSuppressedByEffect() && downFbos.length == allocatedBloomLevels;
+            if (runBloom) {
+                bloomTexId = renderBloomPyramid(mainTarget.getColorTextureId(), sceneW, sceneH, allocatedBloomLevels, config);
             }
 
             compositeFbo.bind();
@@ -158,7 +165,7 @@ public final class FrostglowPipeline {
             compositeShader.setFloat("uMistBaseY", collector.getMistBaseY());
             compositeShader.setVec2("uWindDir", collector.getWindX(), collector.getWindZ());
             compositeShader.setFloat("uShelterFactor", collector.getShelterFactor());
-            compositeShader.setFloat("uBloomIntensity", config.bloomEnabled ? config.bloomIntensity : 0.0f);
+            compositeShader.setFloat("uBloomIntensity", runBloom ? config.bloomIntensity : 0.0f);
             compositeShader.setFloat("uGradingIntensity", config.colorGradingEnabled ? config.gradingIntensity : 0.0f);
             compositeShader.setFloat("uChill", collector.getChillFactor());
             compositeShader.setFloat("uCozy", collector.getCozyFactor());
@@ -193,7 +200,35 @@ public final class FrostglowPipeline {
             LOGGER.error("Disabling Frostglow pipeline after OpenGL failure: {}", ex.toString(), ex);
             destroyResourcesOnRenderThread();
         } finally {
-            restoreRenderState(mainTarget);
+            if (touchedGlState) {
+                restoreRenderState(mainTarget);
+            }
+        }
+    }
+
+    private static boolean hasAnyVisualWork(FrostglowConfig config, AtmosphereStateCollector collector) {
+        if (collector.isSuppressedByEffect()) {
+            return false;
+        }
+        boolean overworldDry = collector.isOverworld() && !collector.isInFluid();
+        boolean aurora = overworldDry && config.auroraEnabled && config.auroraIntensity > 0.001f && collector.getAuroraFactor() > 0.005f;
+        boolean bloom = config.bloomEnabled && config.bloomIntensity > 0.001f && config.preset.bloomLevels() > 0;
+        boolean mist = overworldDry && config.volumetricMistEnabled && config.mistIntensity > 0.001f;
+        boolean lights = config.dynamicWarmLightsEnabled && config.warmLightIntensity > 0.001f
+                && config.preset.maxLights() > 0 && collector.getLightScanner().getLightCount() > 0;
+        boolean grading = config.colorGradingEnabled && config.gradingIntensity > 0.001f;
+        boolean frost = config.frostVignetteEnabled && config.frostIntensity > 0.001f
+                && (collector.getChillFactor() > 0.04f || collector.isInPowderSnow());
+        boolean sparkle = !collector.isInFluid() && config.snowSparkleEnabled
+                && config.sparkleIntensity > 0.001f && config.preset.sparkleAllowed();
+        return aurora || bloom || mist || lights || grading || frost || sparkle;
+    }
+
+    private void reclaimFboMemoryIfAllocated() {
+        if (compositeFbo != null || downFbos.length > 0 || upFbos.length > 0) {
+            if (RenderSystem.isOnRenderThread()) {
+                destroyFramebuffers();
+            }
         }
     }
 
@@ -256,16 +291,24 @@ public final class FrostglowPipeline {
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
             GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
-            ByteBuffer blackPixel = BufferUtils.createByteBuffer(4);
-            blackPixel.put((byte) 0).put((byte) 0).put((byte) 0).put((byte) 255).flip();
             GlStateManager._texImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 1, 1, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, (IntBuffer) null);
-            GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, blackPixel);
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+                ByteBuffer blackPixel = stack.malloc(4);
+                blackPixel.put((byte) 0).put((byte) 0).put((byte) 0).put((byte) 255).flip();
+                GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, blackPixel);
+            }
+            GlStateManager._bindTexture(0);
         }
         if (prefilterShader == null) {
-            prefilterShader = GlShaderProgram.compile("frostglow:bloom_prefilter", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.BLOOM_PREFILTER_FRAG);
-            downShader = GlShaderProgram.compile("frostglow:kawase_down", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.KAWASE_DOWN_FRAG);
-            upShader = GlShaderProgram.compile("frostglow:kawase_up", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.KAWASE_UP_FRAG);
-            compositeShader = GlShaderProgram.compile("frostglow:composite", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.COMPOSITE_FRAG);
+            try {
+                prefilterShader = GlShaderProgram.compile("frostglow:bloom_prefilter", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.BLOOM_PREFILTER_FRAG);
+                downShader = GlShaderProgram.compile("frostglow:kawase_down", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.KAWASE_DOWN_FRAG);
+                upShader = GlShaderProgram.compile("frostglow:kawase_up", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.KAWASE_UP_FRAG);
+                compositeShader = GlShaderProgram.compile("frostglow:composite", ProgrammaticShaders.FULLSCREEN_VERT, ProgrammaticShaders.COMPOSITE_FRAG);
+            } catch (RuntimeException ex) {
+                destroyShaders();
+                throw ex;
+            }
         }
     }
 
@@ -339,6 +382,7 @@ public final class FrostglowPipeline {
     private boolean reloadShadersOnRenderThread() {
         disabledDueToGlError = false;
         lastErrorMessage = null;
+        destroyFramebuffers();
         destroyShaders();
         try {
             ensureInitialized();

@@ -37,6 +37,11 @@ public final class ColorFbo implements AutoCloseable {
         int tex = TextureUtil.generateTextureId();
         int fbo = GlStateManager.glGenFramebuffers();
 
+        for (int i = 0; i < 8 && GL11.glGetError() != GL11.GL_NO_ERROR; i++) {
+            // Drain pre-existing GL error flags before probing HDR format support
+        }
+
+        GlStateManager._activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(tex);
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
@@ -47,8 +52,11 @@ public final class ColorFbo implements AutoCloseable {
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, fbo);
         GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, tex, 0);
 
+        boolean glOk = GL11.glGetError() == GL11.GL_NO_ERROR;
         int status = GlStateManager.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-        if (status != GL30.GL_FRAMEBUFFER_COMPLETE) {
+        GlStateManager._bindTexture(0);
+
+        if (!glOk || status != GL30.GL_FRAMEBUFFER_COMPLETE) {
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
             GlStateManager._glDeleteFramebuffers(fbo);
             GlStateManager._deleteTexture(tex);

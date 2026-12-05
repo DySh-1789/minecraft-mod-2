@@ -55,9 +55,12 @@ public final class FrostglowClient implements ClientModInitializer {
             if (cyclePresetKey != null) {
                 while (cyclePresetKey.consumeClick()) {
                     FrostglowConfig config = FrostglowConfig.get();
-                    config.preset = config.preset.next();
-                    config.enabled = config.preset != QualityPreset.OFF;
+                    QualityPreset next = config.preset.next();
+                    config.setPreset(next);
                     FrostglowConfig.saveDefault();
+                    if (!config.isActive()) {
+                        FrostglowPipeline.getInstance().invalidate();
+                    }
                     if (client.player != null) {
                         client.player.displayClientMessage(
                                 Component.translatable("message.frostglow.preset_cycled", config.preset.name()),
@@ -72,13 +75,14 @@ public final class FrostglowClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             lastClientLevel = null;
             COLLECTOR.reset();
+            FrostglowPipeline.getInstance().invalidate();
         });
 
         WorldRenderEvents.END.register(ctx -> FrostglowPipeline.getInstance().render(ctx, COLLECTOR));
         InvalidateRenderStateCallback.EVENT.register(() -> FrostglowPipeline.getInstance().invalidate());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> FrostglowPipeline.getInstance().destroy());
 
-        LOGGER.info("Frostglow v1.0.0 initialized (preset={}, winterheartBridge={}).",
+        LOGGER.info("Frostglow v1.0.1 initialized (preset={}, winterheartBridge={}).",
                 FrostglowConfig.get().preset, WinterheartBridge.isAvailable());
     }
 

@@ -49,6 +49,8 @@ public final class FrostglowConfig {
 
     public float effectScale = 1.0f;
 
+    private transient QualityPreset lastActivePreset = QualityPreset.HIGH;
+
     public FrostglowConfig() {
         sanitize();
     }
@@ -70,9 +72,46 @@ public final class FrostglowConfig {
         return enabled && preset != null && preset != QualityPreset.OFF;
     }
 
+    public void setPreset(QualityPreset newPreset) {
+        if (newPreset == null) {
+            return;
+        }
+        if (newPreset != QualityPreset.OFF) {
+            lastActivePreset = newPreset;
+            enabled = true;
+        } else {
+            enabled = false;
+        }
+        preset = newPreset;
+        sanitize();
+    }
+
+    public boolean toggleEnabled() {
+        if (isActive()) {
+            if (preset != null && preset != QualityPreset.OFF) {
+                lastActivePreset = preset;
+            }
+            enabled = false;
+        } else {
+            enabled = true;
+            if (preset == null || preset == QualityPreset.OFF) {
+                preset = (lastActivePreset != null && lastActivePreset != QualityPreset.OFF)
+                        ? lastActivePreset
+                        : QualityPreset.HIGH;
+            }
+        }
+        sanitize();
+        return isActive();
+    }
+
     public void sanitize() {
         if (preset == null) {
             preset = QualityPreset.HIGH;
+        }
+        if (preset != QualityPreset.OFF) {
+            lastActivePreset = preset;
+        } else if (lastActivePreset == null || lastActivePreset == QualityPreset.OFF) {
+            lastActivePreset = QualityPreset.HIGH;
         }
         auroraIntensity = clampFinite(auroraIntensity, 0.0f, 1.0f, 0.85f);
         bloomIntensity = clampFinite(bloomIntensity, 0.0f, 1.0f, 0.42f);

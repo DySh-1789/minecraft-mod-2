@@ -4,15 +4,19 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 
 public final class IrisCompat {
     private static final Logger LOGGER = LoggerFactory.getLogger("FrostglowIrisCompat");
+    private static final long CACHE_TTL_NANOS = 250_000_000L;
 
     private static volatile boolean initialized;
     private static volatile boolean irisLoaded;
-    private static volatile Object irisApiInstance;
-    private static volatile Method isShaderPackInUseMethod;
+    private static volatile MethodHandle isShaderPackInUseHandle;
+    private static boolean cachedActive;
+    private static long lastCheckNanoTime;
 
     private IrisCompat() {
     }
@@ -32,15 +36,13 @@ public final class IrisCompat {
             Object apiObj = getInstance.invoke(null);
             Method inUse = apiClass.getMethod("isShaderPackInUse");
             if (apiObj != null) {
-                irisApiInstance = apiObj;
-                isShaderPackInUseMethod = inUse;
+                isShaderPackInUseHandle = MethodHandles.publicLookup().unreflect(inUse).bindTo(apiObj);
                 irisLoaded = true;
                 LOGGER.info("Detected Iris API; Frostglow will automatically yield while an Iris shaderpack is active.");
             }
         } catch (Throwable ex) {
             irisLoaded = false;
-            irisApiInstance = null;
-            isShaderPackInUseMethod = null;
+            isShaderPackInUseHandle = null;
             LOGGER.debug("Iris API not active: {}", ex.toString());
         }
     }
@@ -56,19 +58,25 @@ public final class IrisCompat {
         if (!isIrisLoaded()) {
             return false;
         }
-        Object api = irisApiInstance;
-        Method method = isShaderPackInUseMethod;
-        if (api == null || method == null) {
+        MethodHandle handle = isShaderPackInUseHandle;
+        if (handle == null) {
             return false;
         }
+        long now = System.nanoTime();
+        if (lastCheckNanoTime != 0L && (now - lastCheckNanoTime) < CACHE_TTL_NANOS) {
+            return cachedActive;
+        }
         try {
-            Object result = method.invoke(api);
-            return result instanceof Boolean active && active;
+            boolean active = (boolean) handle.invokeExact();
+            cachedActive = active;
+            lastCheckNanoTime = now;
+            return active;
         } catch (Throwable ex) {
             LOGGER.warn("Disabling Iris compat check due to reflection error: {}", ex.toString());
             irisLoaded = false;
-            irisApiInstance = null;
-            isShaderPackInUseMethod = null;
+            isShaderPackInUseHandle = null;
+            cachedActive = false;
+            lastCheckNanoTime = 0L;
             return false;
         }
     }
